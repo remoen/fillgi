@@ -20,6 +20,27 @@ export interface ModelInfo {
 	sizeBytes: number;
 }
 
+/** 앱에서 바로 받을 수 있는 모델 (설정 > 모델 > 모델 받기) */
+export interface CatalogModel {
+	id: string;
+	name: string;
+	description: string;
+	family: ModelFamily;
+	/** 빈 배열이면 다국어 */
+	languages: string[];
+	/** 받을 용량 (대략) */
+	sizeBytes: number;
+	/** 모델 폴더에 이미 있음 */
+	installed: boolean;
+}
+
+/** `model:download` 진행 상황 */
+export interface DownloadProgress {
+	modelId: string;
+	downloadedBytes: number;
+	totalBytes: number;
+}
+
 // ── 오디오 소스 ───────────────────────────────────────
 
 /** input: 마이크 등 입력 장치 · app: 특정 프로그램의 출력 · system: 컴퓨터 전체 출력 · file: 가져온 음성 파일 */
@@ -183,4 +204,5 @@ export interface EventMap {
 	'transcript:partial': PartialTranscript;
 	'transcript:final': FinalTranscript;
 	'audio:levels': AudioLevels;
+	'model:download': DownloadProgress;
 }

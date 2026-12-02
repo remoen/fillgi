@@ -6,6 +6,7 @@ import type {
 	AudioLevels,
 	AudioSources,
 	CaptureSource,
+	CatalogModel,
 	EventMap,
 	ModelInfo,
 	Note,
@@ -38,6 +39,68 @@ const models: ModelInfo[] = [
 		sizeBytes: 234_000_000
 	}
 ];
+
+const catalog: CatalogModel[] = [
+	{
+		id: 'whisper-base',
+		name: 'Whisper base',
+		description: '가장 가벼움. 빠르지만 한국어 정확도는 낮음',
+		family: 'encoder-decoder',
+		languages: [],
+		sizeBytes: 79_375_095,
+		installed: false
+	},
+	{
+		id: 'whisper-small',
+		name: 'Whisper small',
+		description: '추천. 속도와 한국어 정확도의 균형',
+		family: 'encoder-decoder',
+		languages: [],
+		sizeBytes: 251_557_471,
+		installed: false
+	},
+	{
+		id: 'whisper-large-v3-turbo',
+		name: 'Whisper large-v3 turbo',
+		description: '한국어 정확도 가장 높음. 용량이 크고 CPU에서는 느림',
+		family: 'encoder-decoder',
+		languages: [],
+		sizeBytes: 1_087_239_377,
+		installed: false
+	}
+];
+
+const listCatalog = () =>
+	catalog.map((c) => ({ ...c, installed: models.some((m) => m.id === c.id) }));
+
+const cancelled = new Set<string>();
+
+/** 약 4초에 걸쳐 받는 척한다 */
+async function downloadModel(id: string): Promise<boolean> {
+	const entry = catalog.find((c) => c.id === id);
+	if (!entry) throw new Error(`받을 수 없는 모델: ${id}`);
+	cancelled.delete(id);
+	const total = entry.sizeBytes;
+	for (let i = 1; i <= 40; i++) {
+		await new Promise((r) => setTimeout(r, 100));
+		if (cancelled.delete(id)) return false;
+		send('model:download', {
+			modelId: id,
+			downloadedBytes: Math.round((total * i) / 40),
+			totalBytes: total
+		});
+	}
+	models.push({
+		id,
+		name: entry.name,
+		family: entry.family,
+		languages: entry.languages,
+		sampleRate: 16000,
+		streaming: false,
+		sizeBytes: total
+	});
+	return true;
+}
 
 const sources: AudioSources = {
 	inputs: [
@@ -342,6 +405,9 @@ type Args = Record<string, unknown>;
 
 const handlers: Record<string, (args: Args) => unknown> = {
 	list_models: () => models,
+	list_catalog: () => listCatalog(),
+	download_model: (a) => downloadModel(a.id as string),
+	cancel_download: (a) => void cancelled.add(a.id as string),
 	list_audio_sources: () => sources,
 	list_notes: () =>
 		[...notes.values()].map((n) => n.meta).sort((a, b) => b.createdAt - a.createdAt),

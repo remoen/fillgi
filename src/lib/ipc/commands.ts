@@ -2,6 +2,7 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type {
 	AppPaths,
 	AudioSources,
+	CatalogModel,
 	ModelInfo,
 	Note,
 	NoteMeta,
@@ -12,6 +13,11 @@ import type {
 
 // 모델
 export const listModels = () => invoke<ModelInfo[]>('list_models');
+/** 앱에서 받을 수 있는 모델 목록 */
+export const listCatalog = () => invoke<CatalogModel[]>('list_catalog');
+/** 모델을 받아 모델 폴더에 설치한다. 진행 상황은 `model:download` 이벤트. 취소하면 false. */
+export const downloadModel = (id: string) => invoke<boolean>('download_model', { id });
+export const cancelDownload = (id: string) => invoke<void>('cancel_download', { id });
 
 // 오디오 소스
 export const listAudioSources = () => invoke<AudioSources>('list_audio_sources');

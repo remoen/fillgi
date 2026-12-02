@@ -1,5 +1,6 @@
 mod audio;
 mod commands;
+mod downloads;
 mod importer;
 mod models;
 mod notes;
@@ -14,6 +15,7 @@ pub fn run() {
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_opener::init())
     .manage(recorder::Recorder::default())
+    .manage(downloads::Downloads::default())
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
@@ -26,6 +28,9 @@ pub fn run() {
     })
     .invoke_handler(tauri::generate_handler![
       commands::list_models,
+      commands::list_catalog,
+      commands::download_model,
+      commands::cancel_download,
       commands::list_audio_sources,
       commands::list_notes,
       commands::get_note,

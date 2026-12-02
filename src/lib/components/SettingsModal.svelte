@@ -1,5 +1,7 @@
 <script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
 	import Cpu from '@lucide/svelte/icons/cpu';
+	import Download from '@lucide/svelte/icons/download';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -8,6 +10,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { formatBytes } from '#lib/format.ts';
 	import { openDir, openPrivacySettings, type Theme } from '#lib/ipc/index.ts';
+	import { downloads } from '#lib/stores/downloads.svelte.ts';
 	import { errors } from '#lib/stores/errors.svelte.ts';
 	import { recorder } from '#lib/stores/recorder.svelte.ts';
 	import { settings } from '#lib/stores/settings.svelte.ts';
@@ -38,6 +41,11 @@
 
 	const v = $derived(settings.value);
 	const close = () => (settings.open = false);
+
+	// 모델 탭을 열 때마다 받을 수 있는 목록(설치 여부)을 새로 읽는다
+	$effect(() => {
+		if (settings.open && tab === 'models') void downloads.refresh();
+	});
 
 	function onKeydown(e: KeyboardEvent) {
 		if (settings.open && e.key === 'Escape') close();
@@ -168,9 +176,9 @@
 						<div class="rounded-box bg-base-200 p-4 text-sm leading-relaxed">
 							<p class="font-medium">설치된 모델이 없습니다.</p>
 							<p class="mt-1 text-base-content/70">
-								<code>skills/fillgi-model-adapter</code> 스킬로 STT 모델을 fillgi 형식(ONNX +
-								<code>fillgi.model.toml</code>)으로 변환해 모델 폴더에 넣으세요. 모델이 없어도
-								녹음은 할 수 있습니다.
+								아래 <b>모델 받기</b>에서 받거나, <code>skills/fillgi-model-adapter</code> 스킬로
+								STT 모델을 fillgi 형식(ONNX + <code>fillgi.model.toml</code>)으로 변환해 모델 폴더에
+								넣으세요. 모델이 없어도 녹음은 할 수 있습니다.
 							</p>
 						</div>
 					{:else}
@@ -195,6 +203,54 @@
 							</table>
 						</div>
 					{/if}
+
+					<div class="flex flex-col gap-2">
+						{@render field(
+							'모델 받기',
+							'HuggingFace에서 받아 모델 폴더에 바로 설치합니다 (int8 양자화)'
+						)}
+						<ul class="divide-y divide-base-300 rounded-box border border-base-300 text-sm">
+							{#each downloads.catalog as m (m.id)}
+								{@const p = downloads.progress[m.id]}
+								<li class="flex items-center gap-3 px-3 py-2.5">
+									<div class="min-w-0 flex-1">
+										<div class="flex items-baseline gap-2">
+											<span class="font-medium">{m.name}</span>
+											<span class="text-xs text-base-content/50 tabular-nums">
+												{formatBytes(m.sizeBytes)}
+											</span>
+										</div>
+										<div class="text-xs text-base-content/60">{m.description}</div>
+										{#if p}
+											<progress
+												class="progress mt-2 w-full progress-primary"
+												value={p.downloadedBytes}
+												max={p.totalBytes || 1}
+											></progress>
+											<div class="text-xs text-base-content/50 tabular-nums">
+												{formatBytes(p.downloadedBytes)} / {formatBytes(p.totalBytes)}
+											</div>
+										{/if}
+									</div>
+									{#if m.installed}
+										<span class="badge badge-soft badge-sm badge-success">
+											<Check size={12} /> 설치됨
+										</span>
+									{:else if p}
+										<button class="btn btn-ghost btn-xs" onclick={() => downloads.cancel(m.id)}>
+											<X size={12} /> 취소
+										</button>
+									{:else}
+										<button class="btn btn-primary btn-xs" onclick={() => downloads.download(m.id)}>
+											<Download size={12} /> 받기
+										</button>
+									{/if}
+								</li>
+							{:else}
+								<li class="px-3 py-2.5 text-sm text-base-content/50">불러오는 중…</li>
+							{/each}
+						</ul>
+					</div>
 				</div>
 			{:else}
 				<div class="flex flex-col gap-5">
