@@ -2,6 +2,8 @@
 
 pub mod error;
 pub mod manifest;
+pub mod registry;
 
 pub use error::{Error, Result};
 pub use manifest::{Manifest, ModelFamily};
+pub use registry::{InstalledModel, ModelInfo};
