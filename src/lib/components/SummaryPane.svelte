@@ -39,38 +39,46 @@
 	);
 </script>
 
-<section class="flex min-h-0 flex-col">
+<!-- 칸이 좁으면(@container) 버튼은 아이콘만 -->
+<section class="@container flex min-h-0 flex-col">
 	<header class="flex h-10 items-center gap-2 px-4">
-		<h2 class="text-sm font-semibold">요약 노트</h2>
-		<span class="text-xs text-base-content/40">{saveLabel}</span>
+		<h2 class="shrink-0 text-sm font-semibold whitespace-nowrap">요약 노트</h2>
+		<span class="min-w-0 truncate text-xs whitespace-nowrap text-base-content/40">{saveLabel}</span>
 		<button
-			class={['btn ml-auto btn-xs', confirmOverwrite ? 'btn-warning' : 'btn-ghost']}
+			class={['btn ml-auto shrink-0 btn-xs', confirmOverwrite ? 'btn-warning' : 'btn-ghost']}
 			onclick={generate}
 			onblur={() => (confirmOverwrite = false)}
 			disabled={!canSummarize || !!notes.summarizing}
 			title={canSummarize ? '전사 원본으로 요약 노트 생성 (설정 > 요약)' : '전사 내용이 없습니다'}
 		>
 			{#if generating}
-				<span class="loading loading-xs loading-spinner"></span> 요약 중…
+				<span class="loading loading-xs loading-spinner"></span>
+				<span class="hidden @sm:inline">요약 중…</span>
 			{:else}
 				<Sparkles size={14} />
-				{confirmOverwrite ? '덮어쓸까요?' : '요약 생성'}
+				{#if confirmOverwrite}
+					덮어쓸까요?
+				{:else}
+					<span class="hidden @sm:inline">요약 생성</span>
+				{/if}
 			{/if}
 		</button>
-		<div class="join">
+		<div class="join shrink-0">
 			<button
 				class={['btn join-item btn-xs', !editing && 'btn-active']}
 				onclick={() => (editing = false)}
 				aria-pressed={!editing}
+				aria-label="보기"
 			>
-				<Eye size={14} /> 보기
+				<Eye size={14} /> <span class="hidden @sm:inline">보기</span>
 			</button>
 			<button
 				class={['btn join-item btn-xs', editing && 'btn-active']}
 				onclick={() => (editing = true)}
 				aria-pressed={editing}
+				aria-label="편집"
 			>
-				<Pencil size={14} /> 편집
+				<Pencil size={14} /> <span class="hidden @sm:inline">편집</span>
 			</button>
 		</div>
 	</header>

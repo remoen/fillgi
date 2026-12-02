@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
 	import Copy from '@lucide/svelte/icons/copy';
 	import { formatTimestamp } from '#lib/format.ts';
 	import type { NoteSource, PartialTranscript, TranscriptSegment } from '#lib/ipc/index.ts';
@@ -86,15 +87,20 @@
 	</div>
 {/snippet}
 
-<section class="flex min-h-0 flex-col">
+<section class="@container flex min-h-0 flex-col">
 	<header class="flex h-10 items-center gap-2 px-4">
-		<h2 class="text-sm font-semibold">전사 원본</h2>
+		<h2 class="shrink-0 text-sm font-semibold whitespace-nowrap">전사 원본</h2>
 		{#if live}
 			<span class="badge badge-soft badge-xs badge-error">실시간</span>
 		{/if}
-		<button class="btn ml-auto btn-ghost btn-xs" onclick={copy} disabled={segments.length === 0}>
-			<Copy size={14} />
-			{copied ? '복사됨' : '복사'}
+		<button
+			class="btn ml-auto shrink-0 btn-ghost btn-xs"
+			onclick={copy}
+			disabled={segments.length === 0}
+			aria-label="복사"
+		>
+			{#if copied}<Check size={14} />{:else}<Copy size={14} />{/if}
+			<span class="hidden @sm:inline">{copied ? '복사됨' : '복사'}</span>
 		</button>
 	</header>
 
