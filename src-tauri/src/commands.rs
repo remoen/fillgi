@@ -10,7 +10,6 @@ use fillgi_stt::catalog::{self, CatalogModel};
 
 use crate::audio::{self, AudioSources};
 use crate::downloads::Downloads;
-use crate::models::{self, ModelInfo};
 use crate::notes::{Note, NoteMeta, NotePatch, NoteStore};
 use crate::recorder::{Recorder, RecordingConfig};
 use crate::settings::{self, Settings};
@@ -39,8 +38,13 @@ async fn blocking<T: Send + 'static>(
 // ── 모델 / 소스 ──
 
 #[tauri::command]
-pub fn list_models(app: AppHandle) -> CmdResult<Vec<ModelInfo>> {
-    models::list(&paths::models_dir(&app).map_err(err)?).map_err(err)
+pub fn list_models(app: AppHandle) -> CmdResult<Vec<fillgi_stt::ModelInfo>> {
+    let (models, broken) =
+        fillgi_stt::registry::scan(&paths::models_dir(&app).map_err(err)?).map_err(|e| e.to_string())?;
+    for e in broken {
+        log::warn!("모델을 읽을 수 없습니다: {e}");
+    }
+    Ok(models.into_iter().map(|m| m.info).collect())
 }
 
 /// 앱에서 받을 수 있는 모델 목록 (설치 여부 포함)
@@ -123,7 +127,8 @@ pub async fn start_recording(
     config: RecordingConfig,
 ) -> CmdResult<NoteMeta> {
     let store = store(&app)?;
-    blocking(move || app.state::<Recorder>().start(&app, &store, &note_id, config)).await
+    let models_dir = paths::models_dir(&app).map_err(err)?;
+    blocking(move || app.state::<Recorder>().start(&app, &store, &models_dir, &note_id, config)).await
 }
 
 #[tauri::command]

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
@@ -50,11 +50,13 @@ fn to_meter(amplitude: f32) -> f32 {
 }
 
 /// 녹음 스레드: 청크를 트랙에 쓰고, 레벨을 `audio:levels`로 보낸다. `Msg::Finish`를 받으면 종료.
-/// 반환값은 트랙별로 쓴 샘플 수.
+/// `stt`가 있는 소스는 트랙에 쓴 것과 같은 오디오(무음 패딩 포함)를 전사 워커에도 넘긴다.
+/// 반환값은 트랙별로 쓴 샘플 수. 종료하면 전사 워커 입력이 닫힌다.
 pub fn record_tracks(
     rx: Receiver<Msg>,
     tracks: Vec<PathBuf>,
     source_ids: Vec<String>,
+    stt: Vec<Option<Sender<Vec<f32>>>>,
     start: Instant,
     app: AppHandle,
 ) -> Result<Vec<u64>> {
@@ -73,12 +75,18 @@ pub fn record_tracks(
                 let now = (start.elapsed().as_secs_f64() * SAMPLE_RATE as f64) as u64;
                 let expected = now.saturating_sub(samples.len() as u64);
                 if expected > written[source] + GAP_TOLERANCE || (written[source] == 0 && expected > 0) {
-                    let pad = expected - written[source];
-                    write_samples(writer, &vec![0.0; pad as usize])?;
-                    written[source] += pad;
+                    let pad = vec![0.0; (expected - written[source]) as usize];
+                    write_samples(writer, &pad)?;
+                    written[source] += pad.len() as u64;
+                    if let Some(Some(tx)) = stt.get(source) {
+                        let _ = tx.send(pad);
+                    }
                 }
                 write_samples(writer, &samples)?;
                 written[source] += samples.len() as u64;
+                if let Some(Some(tx)) = stt.get(source) {
+                    let _ = tx.send(samples.clone());
+                }
 
                 let rms = (samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32).sqrt();
                 let peak = samples.iter().fold(0f32, |m, s| m.max(s.abs()));

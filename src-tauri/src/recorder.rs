@@ -1,9 +1,12 @@
 //! 녹음: 열려 있는 필기에 선택된 소스를 동시에 캡처해 소스별 트랙으로 저장한다.
 //! 정지하면 트랙을 믹스해 필기 음성(audio.wav) 뒤에 이어 붙인다. 기존 전사/요약은 건드리지 않는다.
 //!
-//! TODO(engine): crates/fillgi-stt가 생기면 청크를 추론 엔진에도 흘려 `transcript:*` 이벤트를 보낸다.
+//! 모델을 고르면 소스마다 전사 워커(transcribe.rs)를 붙여 실시간으로 받아 적고,
+//! 정지할 때 확정 세그먼트를 transcript.md 뒤에 시간순으로 이어 쓴다.
 
-use std::sync::mpsc;
+use std::path::Path;
+use std::sync::atomic::AtomicU32;
+use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
@@ -14,6 +17,7 @@ use tauri::{AppHandle, Emitter};
 
 use crate::audio::{self, wav, CaptureHandle, Msg, SAMPLE_RATE};
 use crate::notes::{self, NoteMeta, NoteSource, NoteStore, Recording, SourceKind, Track};
+use crate::transcribe::{self, Worker, WorkerConfig};
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -27,7 +31,6 @@ pub enum CaptureSource {
 #[serde(rename_all = "camelCase")]
 pub struct RecordingConfig {
     pub model_id: Option<String>,
-    #[allow(dead_code)] // 엔진 연동 시 사용
     pub language: Option<String>,
     pub sources: Vec<CaptureSource>,
 }
@@ -53,6 +56,7 @@ struct Active {
     captures: Vec<CaptureHandle>,
     tx: mpsc::Sender<Msg>,
     writer: JoinHandle<Result<Vec<u64>>>,
+    workers: Vec<Worker>,
 }
 
 #[derive(Default)]
@@ -95,6 +99,7 @@ impl Recorder {
         &self,
         app: &AppHandle,
         store: &NoteStore,
+        models_dir: &Path,
         note_id: &str,
         config: RecordingConfig,
     ) -> Result<NoteMeta> {
@@ -125,6 +130,49 @@ impl Recorder {
         store.save_meta(&meta)?;
         emit_status(app, RecorderStatus::Loading { model_id: config.model_id.clone() });
 
+        // 모델을 고른 경우 소스마다 전사 워커를 띄운다 (모델도 소스마다 로드)
+        let workers = match &config.model_id {
+            None => Vec::new(),
+            Some(model_id) => {
+                let spawned = (|| -> Result<Vec<Worker>> {
+                    let model = transcribe::find_model(models_dir, model_id)?;
+                    let models = transcribe::load_models(&model, ids.len())?;
+                    let next_id = Arc::new(AtomicU32::new(store.get(note_id)?.transcript.len() as u32));
+                    models
+                        .into_iter()
+                        .zip(&ids)
+                        .map(|(model, source_id)| {
+                            transcribe::spawn(
+                                model,
+                                WorkerConfig {
+                                    app: app.clone(),
+                                    note_id: note_id.to_string(),
+                                    source_id: source_id.clone(),
+                                    language: config.language.clone(),
+                                    offset_ms: meta.duration_ms,
+                                    next_id: next_id.clone(),
+                                },
+                            )
+                        })
+                        .collect()
+                })();
+                match spawned {
+                    Ok(workers) => workers,
+                    Err(e) => {
+                        let _ = store.save_meta(&original);
+                        emit_status(app, RecorderStatus::Idle);
+                        return Err(e);
+                    }
+                }
+            }
+        };
+        let transcribing = !workers.is_empty();
+        let stt: Vec<_> = if transcribing {
+            workers.iter().map(|w| Some(w.tx.clone())).collect()
+        } else {
+            vec![None; ids.len()]
+        };
+
         let tracks_dir = store.tracks_dir(note_id)?;
         let paths: Vec<_> = tracks.iter().map(|t| tracks_dir.join(&t.file)).collect();
         let (tx, rx) = mpsc::channel::<Msg>();
@@ -133,7 +181,7 @@ impl Recorder {
             let (paths, app) = (paths.clone(), app.clone());
             std::thread::Builder::new()
                 .name("recorder-writer".into())
-                .spawn(move || wav::record_tracks(rx, paths, ids, start, app))?
+                .spawn(move || wav::record_tracks(rx, paths, ids, stt, start, app))?
         };
 
         let mut captures = Vec::new();
@@ -144,6 +192,7 @@ impl Recorder {
                     captures.into_iter().for_each(CaptureHandle::stop);
                     let _ = tx.send(Msg::Finish);
                     let _ = writer.join();
+                    workers.into_iter().for_each(|w| drop(w.join()));
                     paths.iter().for_each(|p| drop(std::fs::remove_file(p)));
                     let _ = store.save_meta(&original);
                     emit_status(app, RecorderStatus::Idle);
@@ -152,13 +201,10 @@ impl Recorder {
             }
         }
 
-        if config.model_id.is_some() {
-            log::warn!("추론 엔진이 아직 없어 녹음만 진행합니다");
-        }
         let started_at = notes::now_ms();
         emit_status(
             app,
-            RecorderStatus::Recording { note_id: note_id.to_string(), started_at, transcribing: false },
+            RecorderStatus::Recording { note_id: note_id.to_string(), started_at, transcribing },
         );
         *active = Some(Active {
             note_id: note_id.to_string(),
@@ -167,6 +213,7 @@ impl Recorder {
             captures,
             tx,
             writer,
+            workers,
         });
         Ok(meta)
     }
@@ -175,12 +222,14 @@ impl Recorder {
         let Some(active) = self.active.lock().take() else {
             bail!("녹음 중이 아닙니다.");
         };
-        let Active { note_id, mut recording, kinds, captures, tx, writer } = active;
+        let Active { note_id, mut recording, kinds, captures, tx, writer, workers } = active;
 
         let result = (|| -> Result<()> {
             captures.into_iter().for_each(CaptureHandle::stop);
             let _ = tx.send(Msg::Finish);
             let written = writer.join().map_err(|_| anyhow!("녹음 스레드가 비정상 종료되었습니다"))??;
+            // 트랙 기록이 끝나면 워커 입력이 닫히고, 워커는 남은 오디오를 확정한 뒤 끝난다
+            let new_segments: Vec<_> = workers.into_iter().flat_map(Worker::join).collect();
 
             // 시스템 소리에는 이미 모든 프로그램 소리가 들어 있으므로 함께 고른 앱 트랙은 믹스에서 뺀다
             let tracks_dir = store.tracks_dir(&note_id)?;
@@ -208,6 +257,16 @@ impl Recorder {
             meta.duration_ms = total * 1000 / SAMPLE_RATE as u64;
             meta.recordings.push(recording);
             store.save_meta(&meta)?;
+
+            if !new_segments.is_empty() {
+                let mut segments = store.get(&note_id)?.transcript;
+                segments.extend(new_segments);
+                segments.sort_by_key(|s| (s.start_ms, s.end_ms));
+                for (i, seg) in segments.iter_mut().enumerate() {
+                    seg.id = i as u32;
+                }
+                store.write_transcript(&meta, &segments)?;
+            }
             Ok(())
         })();
 

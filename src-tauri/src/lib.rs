@@ -2,12 +2,12 @@ mod audio;
 mod commands;
 mod downloads;
 mod importer;
-mod models;
 mod notes;
 mod paths;
 mod recorder;
 mod settings;
 mod summary;
+mod transcribe;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {

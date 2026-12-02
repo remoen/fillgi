@@ -86,7 +86,7 @@ HuggingFace에서 받아 `$APPDATA/models/<id>/`에 설치합니다 (매니페�
 ## 순서 보장
 
 1. `start_recording` → `loading` → `recording { noteId, transcribing }` → transcript 이벤트들 → `idle` 또는 `error`
-   (추론 엔진이 아직 없으므로 현재는 항상 `transcribing: false`)
+   (`modelId`를 주면 소스마다 모델을 로드해 전사 워커를 띄우고 `transcribing: true`. 구현: `src-tauri/src/transcribe.rs`)
 2. **`recording` 상태는 해당 필기의 어떤 transcript 이벤트보다 먼저** 보내야 합니다.
    프론트엔드는 `recording`을 받을 때 실시간 전사를 초기화하고, `noteId`가 다른 이벤트는 무시합니다.
 3. partial은 소스별로 하나씩 유지됩니다. `transcript:final`은 **같은 소스**의 partial을 대체합니다.
