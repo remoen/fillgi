@@ -1,7 +1,9 @@
 //! fillgi-stt: ort(ONNX Runtime) 기반 로컬 STT 엔진
 
+pub mod audio;
 pub mod error;
 pub mod manifest;
+pub mod mel;
 pub mod registry;
 
 pub use error::{Error, Result};
