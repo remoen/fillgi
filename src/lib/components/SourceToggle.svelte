@@ -9,6 +9,7 @@
 		kind,
 		label,
 		detail,
+		badge,
 		enabled = $bindable(),
 		disabled = false,
 		canEnable = true,
@@ -17,8 +18,10 @@
 	}: {
 		kind: SourceKind;
 		label: string;
-		/** 선택된 장치/앱 이름 */
+		/** 선택된 장치/앱 이름 (툴팁에 표시) */
 		detail?: string;
+		/** 아이콘 옆 작은 표시 (예: 선택한 앱 개수) */
+		badge?: string | number;
 		enabled: boolean;
 		/** 녹음 중 등 전체 잠금 */
 		disabled?: boolean;
@@ -35,17 +38,18 @@
 	<div class="flex">
 		<button
 			class={[
-				'btn gap-1.5 btn-sm',
+				'btn gap-1 px-2.5 btn-sm',
 				menu && 'rounded-r-none',
 				enabled ? 'btn-primary' : 'btn-ghost text-base-content/50'
 			]}
 			onclick={() => (enabled = !enabled)}
 			disabled={disabled || (!enabled && !canEnable)}
 			aria-pressed={enabled}
+			aria-label={label}
 			title={detail ? `${label} · ${detail}` : label}
 		>
 			<SourceIcon {kind} />
-			<span class="max-w-28 truncate">{detail ?? label}</span>
+			{#if badge}<span class="text-xs tabular-nums">{badge}</span>{/if}
 		</button>
 		{#if menu}
 			<div class="dropdown dropdown-center dropdown-top">
@@ -53,13 +57,13 @@
 					tabindex="0"
 					role="button"
 					class={[
-						'btn rounded-l-none px-1 btn-sm',
+						'btn rounded-l-none px-0.5 btn-sm',
 						enabled ? 'btn-primary' : 'btn-ghost text-base-content/50'
 					]}
 					class:btn-disabled={disabled}
 					aria-label="{label} 선택"
 				>
-					<ChevronUp size={14} />
+					<ChevronUp size={12} />
 				</div>
 				<div
 					tabindex="-1"

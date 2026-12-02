@@ -75,7 +75,7 @@
 
 <div
 	class={[
-		'flex items-end gap-2 rounded-box border bg-base-100/95 p-2 shadow-xl backdrop-blur',
+		'flex max-w-full items-end gap-1.5 rounded-box border bg-base-100/95 p-1.5 shadow-xl backdrop-blur',
 		recording ? 'border-error/50' : 'border-base-300'
 	]}
 	role="toolbar"
@@ -119,6 +119,7 @@
 		kind="app"
 		label="프로그램"
 		detail={appNames.length ? appNames.join(', ') : undefined}
+		badge={appNames.length > 1 ? appNames.length : undefined}
 		bind:enabled={recorder.apps.enabled}
 		disabled={locked}
 		canEnable={recorder.apps.ids.length > 0}
@@ -174,10 +175,10 @@
 		/>
 	{/if}
 
-	<div class="divider mx-0 divider-horizontal self-stretch"></div>
+	<div class="divider mx-0 divider-horizontal w-1 self-stretch"></div>
 
 	<select
-		class="select w-44 select-ghost select-sm"
+		class="select w-44 min-w-0 shrink select-ghost select-sm"
 		bind:value={recorder.modelId}
 		disabled={locked}
 		aria-label="STT 모델"
@@ -191,21 +192,21 @@
 	{#if recording}
 		{#if recordingElsewhere}
 			<button
-				class="btn max-w-40 btn-ghost btn-sm"
+				class="btn btn-square btn-ghost btn-sm"
 				onclick={() => goto(resolve('/notes/[id]', { id: recorder.recordingNoteId! }))}
-				title="녹음 중인 필기로 이동"
+				title="녹음 중인 필기로 이동: {recordingTitle}"
+				aria-label="녹음 중인 필기로 이동"
 			>
-				<span class="truncate">{recordingTitle}</span>
-				<ArrowUpRight size={14} />
+				<ArrowUpRight size={16} />
 			</button>
 		{/if}
-		<button class="btn min-w-28 btn-error btn-sm" onclick={() => recorder.stop()}>
+		<button class="btn btn-error btn-sm" onclick={() => recorder.stop()}>
 			<Square size={12} fill="currentColor" />
 			<span class="font-mono tabular-nums">{formatTimestamp(elapsed)}</span>
 		</button>
 	{:else}
 		<button
-			class="btn min-w-28 btn-secondary btn-sm"
+			class="btn btn-secondary btn-sm"
 			onclick={() => noteId && recorder.start(noteId)}
 			disabled={!noteId || !recorder.canRecord}
 			title={!noteId
