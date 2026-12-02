@@ -13,6 +13,7 @@
 //! 실시간 마이크 입력은 [`stream::StreamingTranscriber`]를 쓰면 됨.
 
 pub mod audio;
+pub mod catalog;
 pub mod error;
 pub mod manifest;
 pub mod mel;
