@@ -48,16 +48,19 @@ macOS는 ScreenCaptureKit / Core Audio process tap, Windows는 WASAPI process lo
 
 ## Commands
 
-| 이름                 | 인자                             | 반환           | 설명                                                                    |
-| -------------------- | -------------------------------- | -------------- | ----------------------------------------------------------------------- |
-| `list_models`        | -                                | `ModelInfo[]`  | 모델 디렉터리의 `fillgi.model.toml`을 스캔                              |
-| `list_audio_sources` | -                                | `AudioSources` | 입력 장치, 소리를 내는 프로그램, 시스템 오디오 가능 여부                |
-| `list_notes`         | -                                | `NoteMeta[]`   | 최신순                                                                  |
-| `get_note`           | `id: string`                     | `Note`         | 녹음 중인 필기면 `audioPath`는 null                                     |
-| `update_note`        | `id: string`, `patch: NotePatch` | `NoteMeta`     | 제목/요약 노트 저장. 프론트엔드가 600ms 디바운스해서 호출               |
-| `delete_note`        | `id: string`                     | `void`         | 녹음 중인 필기는 삭제 불가                                              |
-| `start_recording`    | `config: RecordingConfig`        | `NoteMeta`     | 새 필기를 만들고 모델 로드 + 캡처 시작. 이미 녹음 중이면 에러           |
-| `stop_recording`     | -                                | `void`         | 남은 오디오를 flush해 마지막 `transcript:final`을 보낸 뒤 `idle`로 전환 |
+| 이름                 | 인자                             | 반환             | 설명                                                                    |
+| -------------------- | -------------------------------- | ---------------- | ----------------------------------------------------------------------- |
+| `list_models`        | -                                | `ModelInfo[]`    | 모델 디렉터리의 `fillgi.model.toml`을 스캔                              |
+| `list_catalog`       | -                                | `CatalogModel[]` | 앱에서 받을 수 있는 모델 목록과 설치 여부                               |
+| `download_model`     | `id: string`                     | `boolean`        | 모델을 받아 모델 폴더에 설치. 진행은 `model:download`. 취소하면 `false` |
+| `cancel_download`    | `id: string`                     | `void`           | 받는 중인 다운로드 취소                                                 |
+| `list_audio_sources` | -                                | `AudioSources`   | 입력 장치, 소리를 내는 프로그램, 시스템 오디오 가능 여부                |
+| `list_notes`         | -                                | `NoteMeta[]`     | 최신순                                                                  |
+| `get_note`           | `id: string`                     | `Note`           | 녹음 중인 필기면 `audioPath`는 null                                     |
+| `update_note`        | `id: string`, `patch: NotePatch` | `NoteMeta`       | 제목/요약 노트 저장. 프론트엔드가 600ms 디바운스해서 호출               |
+| `delete_note`        | `id: string`                     | `void`           | 녹음 중인 필기는 삭제 불가                                              |
+| `start_recording`    | `config: RecordingConfig`        | `NoteMeta`       | 새 필기를 만들고 모델 로드 + 캡처 시작. 이미 녹음 중이면 에러           |
+| `stop_recording`     | -                                | `void`           | 남은 오디오를 flush해 마지막 `transcript:final`을 보낸 뒤 `idle`로 전환 |
 
 명령 실패는 `Err(String)`으로 반환합니다. 프론트엔드는 이를 토스트로 그대로 보여줍니다.
 
@@ -69,6 +72,16 @@ macOS는 ScreenCaptureKit / Core Audio process tap, Windows는 WASAPI process lo
 | `transcript:partial` | `PartialTranscript` | 모델 출력마다    |
 | `transcript:final`   | `FinalTranscript`   | 세그먼트 확정 시 |
 | `audio:levels`       | `AudioLevels`       | 약 20Hz          |
+| `model:download`     | `DownloadProgress`  | 받는 중 약 10Hz  |
+
+## 모델 받기
+
+설정 > 모델의 **모델 받기**는 엔진의 카탈로그([`crates/fillgi-stt/src/catalog.rs`](../crates/fillgi-stt/src/catalog.rs))에 있는 모델을
+HuggingFace에서 받아 `$APPDATA/models/<id>/`에 설치합니다 (매니페스트는 [model-manifest.md](model-manifest.md)).
+
+- 받는 동안은 `$APPDATA/models/.download-<id>/`에 쓰고, 다 받은 뒤 폴더 이름을 바꿔 넣습니다. 매니페스트는 맨 마지막에 생기므로 받다 만 모델은 `list_models`에 나오지 않습니다.
+- 실패하거나 취소하면 임시 폴더를 지웁니다. 같은 모델을 동시에 두 번 받을 수 없습니다.
+- `download_model`이 끝나면 프론트엔드는 `list_catalog`와 `list_models`를 다시 읽습니다.
 
 ## 순서 보장
 

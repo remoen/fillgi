@@ -1,4 +1,4 @@
 [workspace]
 resolver = "3"
-# 추론 엔진은 crates/fillgi-stt 로 추가 예정 (crates/README.md 참고)
-members = ["src-tauri"]
+# 추론 엔진: crates/fillgi-stt (crates/README.md 참고)
+members = ["src-tauri", "crates/fillgi-stt"]

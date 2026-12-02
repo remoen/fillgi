@@ -29,3 +29,7 @@ vite.config.ts.timestamp-*
 # STT 모델 파일은 저장소에 포함하지 않음
 *.onnx
 *.onnx.data
+*.onnx_data
+
+# 개발용 모델 폴더
+/models/

@@ -6,7 +6,10 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+use fillgi_stt::catalog::{self, CatalogModel};
+
 use crate::audio::{self, AudioSources};
+use crate::downloads::Downloads;
 use crate::models::{self, ModelInfo};
 use crate::notes::{Note, NoteMeta, NotePatch, NoteStore};
 use crate::recorder::{Recorder, RecordingConfig};
@@ -38,6 +41,24 @@ async fn blocking<T: Send + 'static>(
 #[tauri::command]
 pub fn list_models(app: AppHandle) -> CmdResult<Vec<ModelInfo>> {
     models::list(&paths::models_dir(&app).map_err(err)?).map_err(err)
+}
+
+/// 앱에서 받을 수 있는 모델 목록 (설치 여부 포함)
+#[tauri::command]
+pub fn list_catalog(app: AppHandle) -> CmdResult<Vec<CatalogModel>> {
+    Ok(catalog::list(&paths::models_dir(&app).map_err(err)?))
+}
+
+/// 모델을 받아 모델 폴더에 설치한다. 진행 상황은 `model:download` 이벤트. 취소하면 false.
+#[tauri::command]
+pub async fn download_model(app: AppHandle, id: String) -> CmdResult<bool> {
+    blocking(move || app.state::<Downloads>().download(&app, &id)).await
+}
+
+#[tauri::command]
+pub fn cancel_download(downloads: State<'_, Downloads>, id: String) -> CmdResult<()> {
+    downloads.cancel(&id);
+    Ok(())
 }
 
 #[tauri::command]
