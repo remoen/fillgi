@@ -1,0 +1,3 @@
+[env]
+# ScreenCaptureKit 오디오 캡처는 macOS 13+ 필요. 낮은 타깃으로 링크하면 Swift 호환 라이브러리를 찾지 못한다.
+MACOSX_DEPLOYMENT_TARGET = "13.0"

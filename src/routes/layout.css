@@ -1,6 +1,132 @@
 @import 'tailwindcss';
 @plugin 'daisyui' {
-	themes:
-		light --default,
-		dark --prefersdark;
+	themes: false;
+}
+
+/* 팔레트: #654D3E (bark) · #8D9059 (olive) · #C5C598 (sage) · #F5EECD (cream) */
+@plugin 'daisyui/theme' {
+	name: 'fillgi';
+	default: true;
+	color-scheme: light;
+	--color-base-100: #fbf8ea;
+	--color-base-200: #f5eecd;
+	--color-base-300: #e8deb5;
+	--color-base-content: #3a2d24;
+	--color-primary: #654d3e;
+	--color-primary-content: #f5eecd;
+	--color-secondary: #8d9059;
+	--color-secondary-content: #1f2010;
+	--color-accent: #c5c598;
+	--color-accent-content: #3a2d24;
+	--color-neutral: #4a382d;
+	--color-neutral-content: #f5eecd;
+	--color-info: #5f7f8c;
+	--color-info-content: #f5eecd;
+	--color-success: #6f8a4a;
+	--color-success-content: #f5eecd;
+	--color-warning: #c99a3c;
+	--color-warning-content: #2a1f12;
+	--color-error: #b0533f;
+	--color-error-content: #fbf8ea;
+	--radius-selector: 0.25rem;
+	--radius-field: 0.5rem;
+	--radius-box: 0.75rem;
+	--size-selector: 0.25rem;
+	--size-field: 0.25rem;
+	--border: 1px;
+	--depth: 0;
+	--noise: 0;
+}
+
+@plugin 'daisyui/theme' {
+	name: 'fillgi-dark';
+	prefersdark: true;
+	color-scheme: dark;
+	--color-base-100: #2a221c;
+	--color-base-200: #221b16;
+	--color-base-300: #3a2f27;
+	--color-base-content: #f5eecd;
+	--color-primary: #c5c598;
+	--color-primary-content: #2a221c;
+	--color-secondary: #8d9059;
+	--color-secondary-content: #1f2010;
+	--color-accent: #654d3e;
+	--color-accent-content: #f5eecd;
+	--color-neutral: #171210;
+	--color-neutral-content: #f5eecd;
+	--color-info: #8fb0bd;
+	--color-info-content: #1a2226;
+	--color-success: #a3b878;
+	--color-success-content: #1f2010;
+	--color-warning: #e0b35a;
+	--color-warning-content: #2a1f12;
+	--color-error: #d97a63;
+	--color-error-content: #2a1712;
+	--radius-selector: 0.25rem;
+	--radius-field: 0.5rem;
+	--radius-box: 0.75rem;
+	--size-selector: 0.25rem;
+	--size-field: 0.25rem;
+	--border: 1px;
+	--depth: 0;
+	--noise: 0;
+}
+
+@layer base {
+	html,
+	body {
+		@apply h-full overflow-hidden bg-base-100 text-base-content;
+	}
+}
+
+/* 요약 노트 미리보기 */
+@layer components {
+	.markdown {
+		@apply text-sm leading-relaxed;
+		& > * + * {
+			@apply mt-3;
+		}
+		& h1 {
+			@apply text-xl font-bold;
+		}
+		& h2 {
+			@apply mt-5 text-base font-semibold;
+		}
+		& h3 {
+			@apply font-semibold;
+		}
+		& ul {
+			@apply list-disc pl-5;
+		}
+		& ol {
+			@apply list-decimal pl-5;
+		}
+		& li:has(> input[type='checkbox']) {
+			@apply -ml-5 list-none;
+		}
+		& input[type='checkbox'] {
+			@apply checkbox mr-1.5 checkbox-xs align-[-2px] checkbox-primary;
+		}
+		& a {
+			@apply link link-primary;
+		}
+		& code {
+			@apply rounded bg-base-200 px-1 py-0.5 font-mono text-[0.85em];
+		}
+		& pre {
+			@apply overflow-x-auto rounded-box bg-base-200 p-3;
+			& code {
+				@apply bg-transparent p-0;
+			}
+		}
+		& blockquote {
+			@apply border-l-4 border-accent pl-3 text-base-content/70;
+		}
+		& hr {
+			@apply border-base-300;
+		}
+		& table {
+			@apply table table-sm;
+		}
+	}
 }

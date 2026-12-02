@@ -2,34 +2,81 @@
 
 프론트엔드 타입의 원본은 [`src/lib/ipc/types.ts`](../src/lib/ipc/types.ts)입니다.
 Rust 구조체는 `#[serde(rename_all = "camelCase")]`로 필드 이름을 맞추고,
-`SessionStatus`는 `#[serde(tag = "state", rename_all = "camelCase")]` enum으로 표현합니다.
+태그 유니온(`RecorderStatus`, `CaptureSource`)은 `#[serde(tag = "state" | "kind", rename_all = "camelCase")]` enum으로 표현합니다.
 
 > 추후 `tauri-specta`로 Rust → TS 타입 생성을 도입하면 이 문서와 types.ts는 생성물로 대체합니다.
+> Rust 백엔드 없이 UI를 개발할 때는 `bun run dev`로 브라우저에서 띄우면 [`mock.ts`](../src/lib/ipc/mock.ts)가 이 계약을 흉내냅니다.
+
+## 필기
+
+앱의 기본 단위는 **필기**(note)입니다. 필기는 빈 상태로 만들고(`create_note`), 그 안에서 녹음을 여러 번 할 수 있습니다.
+녹음할 때마다 음성은 기존 음성 뒤에 이어 붙고, 기존 전사 원본과 요약 노트는 유지됩니다. 음성 파일을 가져와 필기를 만들 수도 있습니다. 디스크 구성
+([`src-tauri/src/notes.rs`](../src-tauri/src/notes.rs)):
+
+```
+$APPDATA/notes/<note-id>/
+├─ meta.json        # NoteMeta (제목, 생성 시각, 길이, 모델, 소스 목록, 녹음 목록과 각 녹음의 트랙 파일)
+├─ audio.wav        # 재생용: 녹음마다 소스별 트랙을 믹스해 이어 붙인 것 (시스템 소리를 고르면 앱 트랙은 믹스에서 제외)
+├─ tracks/*.wav     # `<녹음 번호>-<소스>.wav`. 16kHz mono, 각 녹음 시작 기준으로 시간축 정렬
+├─ transcript.md    # 전사 원본
+└─ summary.md       # 요약 노트
+```
+
+> 현재 WAV(16kHz/16bit, 약 1.9MB/분/트랙)로 저장합니다. 용량이 문제되면 Opus 인코딩으로 바꿉니다.
+
+`transcript.md`는 사람이 읽을 수 있으면서 다시 파싱 가능한 형식으로 씁니다. 예:
+
+```md
+- [00:00:12.400–00:00:18.900] **Zoom**: 네, 그럼 오늘 회의 시작하겠습니다.
+- [00:00:19.100–00:00:24.000] **MacBook Pro 마이크**: 모델 로딩 시간이 너무 길다는 피드백이…
+```
+
+`get_note`는 이를 `TranscriptSegment[]`로 파싱해서 돌려줍니다. 화면에서 타임스탬프를 클릭해 해당 위치부터 재생하는 데 필요합니다.
+
+음성 재생은 `convertFileSrc(audioPath)`(asset 프로토콜, scope `$APPDATA/notes/**`)로 합니다.
+
+## 오디오 소스
+
+| kind     | 설명                           | `NoteSource.id` 규칙 |
+| -------- | ------------------------------ | -------------------- |
+| `input`  | 마이크 등 입력 장치 (1개)      | `input`              |
+| `app`    | 특정 프로그램의 출력 (여러 개) | `app:<appId>`        |
+| `system` | 컴퓨터 전체 출력               | `system`             |
+
+`audio:levels`의 키와 `TranscriptSegment.sourceId`는 이 id를 씁니다.
+macOS는 ScreenCaptureKit / Core Audio process tap, Windows는 WASAPI process loopback으로 구현할 수 있습니다.
 
 ## Commands
 
-| 이름                 | 인자                    | 반환            | 설명                                                                    |
-| -------------------- | ----------------------- | --------------- | ----------------------------------------------------------------------- |
-| `list_models`        | -                       | `ModelInfo[]`   | 모델 디렉터리의 `fillgi.model.toml`을 스캔                              |
-| `list_input_devices` | -                       | `InputDevice[]` | 사용 가능한 오디오 입력 장치                                            |
-| `start_session`      | `config: SessionConfig` | `string` (id)   | 모델 로드 + 캡처 시작. 이미 실행 중이면 에러                            |
-| `stop_session`       | -                       | `void`          | 남은 오디오를 flush해 마지막 `transcript:final`을 보낸 뒤 `idle`로 전환 |
+| 이름                 | 인자                             | 반환           | 설명                                                                    |
+| -------------------- | -------------------------------- | -------------- | ----------------------------------------------------------------------- |
+| `list_models`        | -                                | `ModelInfo[]`  | 모델 디렉터리의 `fillgi.model.toml`을 스캔                              |
+| `list_audio_sources` | -                                | `AudioSources` | 입력 장치, 소리를 내는 프로그램, 시스템 오디오 가능 여부                |
+| `list_notes`         | -                                | `NoteMeta[]`   | 최신순                                                                  |
+| `get_note`           | `id: string`                     | `Note`         | 녹음 중인 필기면 `audioPath`는 null                                     |
+| `update_note`        | `id: string`, `patch: NotePatch` | `NoteMeta`     | 제목/요약 노트 저장. 프론트엔드가 600ms 디바운스해서 호출               |
+| `delete_note`        | `id: string`                     | `void`         | 녹음 중인 필기는 삭제 불가                                              |
+| `start_recording`    | `config: RecordingConfig`        | `NoteMeta`     | 새 필기를 만들고 모델 로드 + 캡처 시작. 이미 녹음 중이면 에러           |
+| `stop_recording`     | -                                | `void`         | 남은 오디오를 flush해 마지막 `transcript:final`을 보낸 뒤 `idle`로 전환 |
 
-명령 실패는 `Err(String)`으로 반환합니다. 프론트엔드는 이를 사용자에게 그대로 보여줍니다.
+명령 실패는 `Err(String)`으로 반환합니다. 프론트엔드는 이를 토스트로 그대로 보여줍니다.
 
 ## Events
 
 | 이름                 | 페이로드            | 빈도             |
 | -------------------- | ------------------- | ---------------- |
-| `session:status`     | `SessionStatus`     | 상태 전이 시     |
+| `recorder:status`    | `RecorderStatus`    | 상태 전이 시     |
 | `transcript:partial` | `PartialTranscript` | 모델 출력마다    |
-| `transcript:final`   | `TranscriptSegment` | 세그먼트 확정 시 |
-| `audio:level`        | `AudioLevel`        | 약 20Hz          |
+| `transcript:final`   | `FinalTranscript`   | 세그먼트 확정 시 |
+| `audio:levels`       | `AudioLevels`       | 약 20Hz          |
 
 ## 순서 보장
 
-1. `start_session` → `loading` → `running { sessionId }` → transcript 이벤트들 → `idle` 또는 `error`
-2. **`running` 상태는 해당 세션의 어떤 transcript 이벤트보다 먼저** 보내야 합니다.
-   프론트엔드는 `running`을 받을 때 전사 화면을 초기화하고, `sessionId`가 다른 이벤트는 무시합니다.
-3. `transcript:final`은 현재 partial을 대체합니다. 다음 partial은 새 세그먼트의 시작입니다.
-4. 타임스탬프(`startMs`, `endMs`)는 세션 시작 기준 밀리초입니다.
+1. `start_recording` → `loading` → `recording { noteId, transcribing }` → transcript 이벤트들 → `idle` 또는 `error`
+   (추론 엔진이 아직 없으므로 현재는 항상 `transcribing: false`)
+2. **`recording` 상태는 해당 필기의 어떤 transcript 이벤트보다 먼저** 보내야 합니다.
+   프론트엔드는 `recording`을 받을 때 실시간 전사를 초기화하고, `noteId`가 다른 이벤트는 무시합니다.
+3. partial은 소스별로 하나씩 유지됩니다. `transcript:final`은 **같은 소스**의 partial을 대체합니다.
+4. 타임스탬프(`startMs`, `endMs`)는 **필기 음성(audio.wav) 기준** 밀리초입니다. 두 번째 녹음부터는 이전 길이(`Recording.offsetMs`)만큼 더해서 보냅니다.
+5. `idle`로 전환되면 프론트엔드는 `list_notes`와 `get_note`로 다시 읽으므로, 그 전에 파일 쓰기를 끝내야 합니다.
+6. 녹음 중 전사 세그먼트는 기존 `transcript.md` 뒤에 추가해야 합니다 (덮어쓰기 금지).

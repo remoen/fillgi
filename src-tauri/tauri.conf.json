@@ -16,11 +16,17 @@
 				"width": 1000,
 				"height": 700,
 				"resizable": true,
-				"fullscreen": false
+				"fullscreen": false,
+				"minWidth": 900,
+				"minHeight": 560
 			}
 		],
 		"security": {
-			"csp": null
+			"csp": null,
+			"assetProtocol": {
+				"enable": true,
+				"scope": ["$APPDATA/notes/**"]
+			}
 		}
 	},
 	"bundle": {
@@ -35,6 +41,9 @@
 		],
 		"android": {
 			"debugApplicationIdSuffix": ".debug"
+		},
+		"macOS": {
+			"minimumSystemVersion": "13.0"
 		}
 	}
 }
