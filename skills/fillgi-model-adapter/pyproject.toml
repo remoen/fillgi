@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fillgi-model-adapter"
+version = "0.1.0"
+description = "Turn supported Hugging Face ASR models into Fillgi model packages"
+requires-python = ">=3.11"
+dependencies = [
+    "huggingface-hub>=0.34,<1",
+    "transformers>=4.57,<4.58",
+    "onnx>=1.18,<2",
+    "onnxruntime>=1.22,<2",
+    "tomli-w>=1.2,<2",
+]
+
+[project.optional-dependencies]
+export = ["torch>=2.9,<2.10"]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+fillgi-adapt = "fillgi_model_adapter.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
