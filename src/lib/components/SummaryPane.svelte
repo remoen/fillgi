@@ -1,9 +1,6 @@
 <script lang="ts">
-	import Eye from '@lucide/svelte/icons/eye';
-	import Pencil from '@lucide/svelte/icons/pencil';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
-	import { untrack } from 'svelte';
-	import { renderMarkdown } from '#lib/markdown.ts';
+	import MarkdownEditor from '#lib/editor/MarkdownEditor.svelte';
 	import { notes } from '#lib/stores/notes.svelte.ts';
 
 	let {
@@ -15,6 +12,10 @@
 	const generating = $derived(notes.summarizing === noteId);
 	// 이미 내용이 있으면 덮어쓰기 전에 한 번 더 확인
 	let confirmOverwrite = $state(false);
+	$effect.pre(() => {
+		void noteId;
+		confirmOverwrite = false;
+	});
 
 	async function generate() {
 		if (summary.trim() && !confirmOverwrite) {
@@ -23,19 +24,8 @@
 		}
 		confirmOverwrite = false;
 		await notes.summarize(noteId);
-		editing = false;
 	}
 
-	let editing = $state(false);
-	// 필기를 바꿀 때마다: 비어 있으면 편집, 내용이 있으면 미리보기로 시작
-	// summary는 추적하지 않는다: 입력할 때마다 다시 판정되면 첫 글자에서 편집이 풀린다
-	$effect.pre(() => {
-		void noteId;
-		editing = untrack(() => summary.trim() === '');
-		confirmOverwrite = false;
-	});
-
-	const html = $derived(editing ? '' : renderMarkdown(summary));
 	const saveLabel = $derived(
 		{ saved: '저장됨', pending: '수정 중', saving: '저장 중…' }[notes.saveState]
 	);
@@ -65,38 +55,16 @@
 				{/if}
 			{/if}
 		</button>
-		<div class="join shrink-0">
-			<button
-				class={['btn join-item btn-xs', !editing && 'btn-active']}
-				onclick={() => (editing = false)}
-				aria-pressed={!editing}
-				aria-label="보기"
-			>
-				<Eye size={14} /> <span class="hidden @sm:inline">보기</span>
-			</button>
-			<button
-				class={['btn join-item btn-xs', editing && 'btn-active']}
-				onclick={() => (editing = true)}
-				aria-pressed={editing}
-				aria-label="편집"
-			>
-				<Pencil size={14} /> <span class="hidden @sm:inline">편집</span>
-			</button>
-		</div>
 	</header>
 
-	<div class="min-h-0 flex-1 overflow-y-auto px-4 pb-28">
-		{#if editing}
-			<textarea
-				class="h-full min-h-64 w-full resize-none bg-transparent font-mono text-sm leading-relaxed outline-none"
+	<!-- 필기가 바뀌면 에디터를 새로 만들어 되돌리기 기록이 섞이지 않게 한다 -->
+	<div class="min-h-0 flex-1 px-4">
+		{#key noteId}
+			<MarkdownEditor
 				value={summary}
-				oninput={(e) => notes.edit({ summary: e.currentTarget.value })}
-				placeholder="# 요약&#10;&#10;마크다운으로 요약 노트를 작성하세요."></textarea>
-		{:else if summary.trim()}
-			<!-- eslint-disable-next-line svelte/no-at-html-tags -- renderMarkdown은 DOMPurify로 정화됨 -->
-			<article class="markdown">{@html html}</article>
-		{:else}
-			<p class="py-12 text-center text-sm text-base-content/40">요약 노트가 비어 있습니다.</p>
-		{/if}
+				onchange={(value: string) => notes.edit({ summary: value })}
+				placeholder="마크다운으로 요약 노트를 작성하세요. ## 제목, - 목록, - [ ] 할 일"
+			/>
+		{/key}
 	</div>
 </section>
