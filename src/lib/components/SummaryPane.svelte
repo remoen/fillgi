@@ -2,6 +2,7 @@
 	import Eye from '@lucide/svelte/icons/eye';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import { untrack } from 'svelte';
 	import { renderMarkdown } from '#lib/markdown.ts';
 	import { notes } from '#lib/stores/notes.svelte.ts';
 
@@ -27,9 +28,10 @@
 
 	let editing = $state(false);
 	// 필기를 바꿀 때마다: 비어 있으면 편집, 내용이 있으면 미리보기로 시작
+	// summary는 추적하지 않는다: 입력할 때마다 다시 판정되면 첫 글자에서 편집이 풀린다
 	$effect.pre(() => {
 		void noteId;
-		editing = summary.trim() === '';
+		editing = untrack(() => summary.trim() === '');
 		confirmOverwrite = false;
 	});
 
