@@ -32,7 +32,8 @@ uuid = { version = "1.29.3", features = ["v4"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 symphonia = { version = "0.5", features = ["mp3", "aac", "isomp4", "alac"] }
-reqwest = { version = "0.13.5", default-features = false, features = ["json"] }
+# 외부 LLM API(Claude, Gemini, OpenRouter)는 HTTPS라 TLS가 필요하다
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
 fillgi-stt = { path = "../crates/fillgi-stt" }
 
 [target.'cfg(target_os = "macos")'.dependencies]

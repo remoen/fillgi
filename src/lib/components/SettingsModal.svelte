@@ -9,7 +9,13 @@
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import X from '@lucide/svelte/icons/x';
 	import { formatBytes } from '#lib/format.ts';
-	import { openDir, openPrivacySettings, type Theme } from '#lib/ipc/index.ts';
+	import {
+		openDir,
+		openPrivacySettings,
+		type RemoteProviderSettings,
+		type SummaryProvider,
+		type Theme
+	} from '#lib/ipc/index.ts';
 	import { downloads } from '#lib/stores/downloads.svelte.ts';
 	import { errors } from '#lib/stores/errors.svelte.ts';
 	import { recorder } from '#lib/stores/recorder.svelte.ts';
@@ -40,6 +46,19 @@
 	];
 
 	const v = $derived(settings.value);
+
+	type RemoteProvider = Exclude<SummaryProvider, 'local'>;
+	const REMOTE: Record<RemoteProvider, { label: string; modelPlaceholder: string }> = {
+		claude: { label: 'Claude', modelPlaceholder: '예: claude-sonnet-5-5' },
+		gemini: { label: 'Gemini', modelPlaceholder: '예: gemini-2.5-flash' },
+		openrouter: { label: 'OpenRouter', modelPlaceholder: '예: anthropic/claude-sonnet-4.5' }
+	};
+
+	function updateRemote(provider: RemoteProvider, patch: Partial<RemoteProviderSettings>) {
+		settings.update({
+			summary: { ...v.summary, [provider]: { ...v.summary[provider], ...patch } }
+		});
+	}
 	const close = () => (settings.open = false);
 
 	// 모델 탭을 열 때마다 받을 수 있는 목록(설치 여부)을 새로 읽는다
@@ -254,30 +273,72 @@
 				</div>
 			{:else}
 				<div class="flex flex-col gap-5">
-					<p class="text-xs leading-relaxed text-base-content/60">
-						로컬 LLM 서버의 OpenAI 호환 API로 전사 원본을 요약합니다. 예: Ollama
-						<code>http://localhost:11434/v1</code>, LM Studio <code>http://localhost:1234/v1</code>
-					</p>
 					<label class="flex flex-col gap-1.5">
-						{@render field('API 주소')}
-						<input
-							class="input w-full font-mono input-sm"
-							value={v.summary.baseUrl}
-							oninput={(e) =>
-								settings.update({ summary: { ...v.summary, baseUrl: e.currentTarget.value } })}
-							placeholder="http://localhost:11434/v1"
-						/>
+						{@render field('LLM 종류', '로컬 서버와 외부 API 중에서 고릅니다. 종류별 설정은 따로 저장됩니다.')}
+						<select
+							class="select w-full select-sm"
+							value={v.summary.provider}
+							onchange={(e) =>
+								settings.update({
+									summary: { ...v.summary, provider: e.currentTarget.value as SummaryProvider }
+								})}
+						>
+							<option value="local">로컬 서버 (OpenAI 호환: Ollama, LM Studio 등)</option>
+							<option value="claude">Claude</option>
+							<option value="gemini">Gemini</option>
+							<option value="openrouter">OpenRouter</option>
+						</select>
 					</label>
-					<label class="flex flex-col gap-1.5">
-						{@render field('모델', 'LLM 서버에 설치된 모델 이름')}
-						<input
-							class="input w-full font-mono input-sm"
-							value={v.summary.model}
-							oninput={(e) =>
-								settings.update({ summary: { ...v.summary, model: e.currentTarget.value } })}
-							placeholder="예: qwen3:8b"
-						/>
-					</label>
+					{#if v.summary.provider === 'local'}
+						<p class="text-xs leading-relaxed text-base-content/60">
+							로컬 LLM 서버의 OpenAI 호환 API로 전사 원본을 요약합니다. 예: Ollama
+							<code>http://localhost:11434/v1</code>, LM Studio <code>http://localhost:1234/v1</code>
+						</p>
+						<label class="flex flex-col gap-1.5">
+							{@render field('API 주소')}
+							<input
+								class="input w-full font-mono input-sm"
+								value={v.summary.baseUrl}
+								oninput={(e) =>
+									settings.update({ summary: { ...v.summary, baseUrl: e.currentTarget.value } })}
+								placeholder="http://localhost:11434/v1"
+							/>
+						</label>
+						<label class="flex flex-col gap-1.5">
+							{@render field('모델', 'LLM 서버에 설치된 모델 이름')}
+							<input
+								class="input w-full font-mono input-sm"
+								value={v.summary.model}
+								oninput={(e) =>
+									settings.update({ summary: { ...v.summary, model: e.currentTarget.value } })}
+								placeholder="예: qwen3:8b"
+							/>
+						</label>
+					{:else}
+						{@const p = v.summary.provider as RemoteProvider}
+						<p class="text-xs leading-relaxed text-base-content/60">
+							{REMOTE[p].label} API로 요약합니다. 전사 내용이 외부 서비스로 전송됩니다.
+						</p>
+						<label class="flex flex-col gap-1.5">
+							{@render field('모델')}
+							<input
+								class="input w-full font-mono input-sm"
+								value={v.summary[p].model}
+								oninput={(e) => updateRemote(p, { model: e.currentTarget.value })}
+								placeholder={REMOTE[p].modelPlaceholder}
+							/>
+						</label>
+						<label class="flex flex-col gap-1.5">
+							{@render field('API 키', '이 컴퓨터의 설정 파일에 그대로 저장됩니다')}
+							<input
+								class="input w-full font-mono input-sm"
+								type="password"
+								autocomplete="off"
+								value={v.summary[p].apiKey}
+								oninput={(e) => updateRemote(p, { apiKey: e.currentTarget.value })}
+							/>
+						</label>
+					{/if}
 					<label class="flex flex-col gap-1.5">
 						{@render field('요약 지시문')}
 						<textarea

@@ -19,13 +19,43 @@ pub struct Settings {
     pub summary: SummarySettings,
 }
 
-/// OpenAI 호환 Chat Completions API (Ollama, LM Studio, llama.cpp server 등)
+/// 외부 API provider(Claude, Gemini, OpenRouter) 하나의 설정. 주소는 provider마다 고정이다.
+///
+/// 주의: `api_key`는 설정 파일(settings.json)에 평문으로 저장된다.
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RemoteProvider {
+    pub model: String,
+    pub api_key: String,
+}
+
+// 로그/패닉 메시지로 키가 새지 않도록 Debug에서는 키를 가린다.
+impl std::fmt::Debug for RemoteProvider {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RemoteProvider")
+            .field("model", &self.model)
+            .field("api_key", &if self.api_key.is_empty() { "" } else { "***" })
+            .finish()
+    }
+}
+
+/// 요약에 쓸 LLM. 로컬 서버와 외부 API를 `provider`로 골라 쓴다.
+///
+/// - `local`: OpenAI 호환 Chat Completions API (Ollama, LM Studio, llama.cpp server 등).
+///   `base_url`/`model`을 쓴다. provider 도입 전 설정은 그대로 이 값으로 읽힌다.
+/// - `claude` | `gemini` | `openrouter`: 같은 이름의 필드(모델, API 키)를 쓴다.
+///
+/// provider별 설정을 따로 보관하므로 전환해도 값이 지워지지 않는다.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SummarySettings {
+    pub provider: String,
     pub base_url: String,
     pub model: String,
     pub prompt: String,
+    pub claude: RemoteProvider,
+    pub gemini: RemoteProvider,
+    pub openrouter: RemoteProvider,
 }
 
 impl Default for Settings {
@@ -41,9 +71,13 @@ impl Default for Settings {
 impl Default for SummarySettings {
     fn default() -> Self {
         Self {
+            provider: "local".into(),
             base_url: "http://localhost:11434/v1".into(),
             model: String::new(),
             prompt: DEFAULT_PROMPT.into(),
+            claude: RemoteProvider::default(),
+            gemini: RemoteProvider::default(),
+            openrouter: RemoteProvider::default(),
         }
     }
 }
