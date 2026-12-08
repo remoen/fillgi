@@ -64,6 +64,22 @@ macOS는 ScreenCaptureKit / Core Audio process tap, Windows는 WASAPI process lo
 
 명령 실패는 `Err(String)`으로 반환합니다. 프론트엔드는 이를 토스트로 그대로 보여줍니다.
 
+## 요약 (LLM)
+
+`generate_summary(id)`는 필기의 전사 원본을 설정의 LLM으로 요약해 `summary.md`에 저장하고 마크다운을 반환합니다. 설정(`get_settings`/`update_settings`)의 `summary`로 LLM을 고릅니다 (`SummarySettings`, [`types.ts`](../src/lib/ipc/types.ts)).
+
+- `local`: OpenAI 호환 Chat Completions (Ollama 등). `baseUrl`, `model`을 씁니다.
+- `claude`: Anthropic Messages API. `claude.model`, `claude.apiKey`를 씁니다.
+- `gemini`: Gemini `generateContent` API. `gemini.model`, `gemini.apiKey`를 씁니다.
+- `openrouter`: OpenRouter (OpenAI 호환). `openrouter.model`, `openrouter.apiKey`를 씁니다.
+
+공통 사항:
+
+- 외부 API의 주소는 provider마다 고정이고, `local`만 `baseUrl`을 바꿀 수 있습니다.
+- provider별 설정을 따로 보관하므로 전환해도 다른 provider의 값이 지워지지 않습니다. `provider` 도입 전 설정 파일은 `local`로 읽힙니다.
+- `apiKey`는 `settings.json`에 평문으로 저장됩니다. 외부 provider를 쓰면 전사 내용이 해당 서비스로 전송됩니다.
+- 전사가 6000자를 넘으면 구간별로 요약한 뒤 합쳐서 다시 요약합니다 (여러 번 호출하므로 오래 걸립니다).
+
 ## Events
 
 | 이름                 | 페이로드            | 빈도             |

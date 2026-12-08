@@ -16,7 +16,15 @@ class SettingsStore {
 	value = $state<Settings>({
 		theme: 'system',
 		language: null,
-		summary: { baseUrl: '', model: '', prompt: '' }
+		summary: {
+			provider: 'local',
+			baseUrl: '',
+			model: '',
+			prompt: '',
+			claude: { model: '', apiKey: '' },
+			gemini: { model: '', apiKey: '' },
+			openrouter: { model: '', apiKey: '' }
+		}
 	});
 	paths = $state<AppPaths | null>(null);
 	/** 설정 모달 열림 여부 */

@@ -179,11 +179,28 @@ export type AudioLevels = Record<string, AudioLevel>;
 
 export type Theme = 'system' | 'light' | 'dark';
 
-/** OpenAI 호환 Chat Completions API (Ollama, LM Studio, llama.cpp server 등) */
+/** 요약에 쓸 LLM. `local`은 로컬 서버, 나머지는 외부 API */
+export type SummaryProvider = 'local' | 'claude' | 'gemini' | 'openrouter';
+
+/** 외부 API provider 하나의 설정. 주소는 provider마다 고정. apiKey는 settings.json에 평문 저장 */
+export interface RemoteProviderSettings {
+	model: string;
+	apiKey: string;
+}
+
+/**
+ * provider별 설정을 따로 보관하므로 전환해도 값이 지워지지 않는다.
+ * - `local`: OpenAI 호환 Chat Completions API (Ollama, LM Studio, llama.cpp server 등). `baseUrl`/`model`을 쓴다.
+ * - `claude` | `gemini` | `openrouter`: 같은 이름의 필드를 쓴다.
+ */
 export interface SummarySettings {
+	provider: SummaryProvider;
 	baseUrl: string;
 	model: string;
 	prompt: string;
+	claude: RemoteProviderSettings;
+	gemini: RemoteProviderSettings;
+	openrouter: RemoteProviderSettings;
 }
 
 export interface Settings {

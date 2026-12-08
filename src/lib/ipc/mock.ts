@@ -384,13 +384,17 @@ function importAudio(path: string, title: string | null) {
 
 async function generateSummary(id: string) {
 	const note = getNote(id);
-	if (!settings.summary.model) throw new Error('설정 > 요약에서 사용할 LLM 모델을 지정하세요.');
+	const { provider } = settings.summary;
+	const remote = provider === 'local' ? null : settings.summary[provider];
+	const model = remote ? remote.model : settings.summary.model;
+	if (!model) throw new Error('설정 > 요약에서 사용할 LLM 모델을 지정하세요.');
+	if (remote && !remote.apiKey) throw new Error('설정 > 요약에서 API 키를 입력하세요.');
 	if (note.transcript.length === 0) throw new Error('전사 내용이 없어 요약할 수 없습니다.');
 	await new Promise((r) => setTimeout(r, 1500));
 	const summary = `## 요약\n\n${note.transcript
 		.slice(0, 3)
 		.map((s) => `- ${s.text}`)
-		.join('\n')}\n\n_(mock 요약 · ${settings.summary.model})_\n`;
+		.join('\n')}\n\n_(mock 요약 · ${provider} · ${model})_\n`;
 	notes.get(id)!.summary = summary;
 	return summary;
 }
@@ -398,7 +402,15 @@ async function generateSummary(id: string) {
 let settings: Settings = {
 	theme: 'system',
 	language: null,
-	summary: { baseUrl: 'http://localhost:11434/v1', model: '', prompt: '전사 원본을 요약하라.' }
+	summary: {
+		provider: 'local',
+		baseUrl: 'http://localhost:11434/v1',
+		model: '',
+		prompt: '전사 원본을 요약하라.',
+		claude: { model: '', apiKey: '' },
+		gemini: { model: '', apiKey: '' },
+		openrouter: { model: '', apiKey: '' }
+	}
 };
 
 type Args = Record<string, unknown>;
