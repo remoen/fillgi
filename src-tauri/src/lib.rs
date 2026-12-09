@@ -43,6 +43,8 @@ pub fn run() {
       commands::stop_recording,
       commands::get_settings,
       commands::update_settings,
+      commands::read_theme_file,
+      commands::write_theme_file,
       commands::app_paths,
       commands::open_dir,
       commands::open_privacy_settings,

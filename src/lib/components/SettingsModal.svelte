@@ -4,38 +4,34 @@
 	import Download from '@lucide/svelte/icons/download';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
+	import Palette from '@lucide/svelte/icons/palette';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import X from '@lucide/svelte/icons/x';
+	import ThemeSettings from './ThemeSettings.svelte';
 	import { formatBytes } from '#lib/format.ts';
 	import {
 		openDir,
 		openPrivacySettings,
 		type RemoteProviderSettings,
-		type SummaryProvider,
-		type Theme
+		type SummaryProvider
 	} from '#lib/ipc/index.ts';
 	import { downloads } from '#lib/stores/downloads.svelte.ts';
 	import { errors } from '#lib/stores/errors.svelte.ts';
 	import { recorder } from '#lib/stores/recorder.svelte.ts';
 	import { settings } from '#lib/stores/settings.svelte.ts';
 
-	type Tab = 'general' | 'storage' | 'models' | 'summary';
+	type Tab = 'general' | 'theme' | 'storage' | 'models' | 'summary';
 	let tab = $state<Tab>('general');
 
 	const TABS = [
 		{ id: 'general', label: '일반', icon: SlidersHorizontal },
+		{ id: 'theme', label: '테마', icon: Palette },
 		{ id: 'storage', label: '저장 및 권한', icon: HardDrive },
 		{ id: 'models', label: '모델', icon: Cpu },
 		{ id: 'summary', label: '요약', icon: Sparkles }
 	] as const;
-
-	const THEMES: { value: Theme; label: string }[] = [
-		{ value: 'system', label: '시스템' },
-		{ value: 'light', label: '라이트' },
-		{ value: 'dark', label: '다크' }
-	];
 
 	const LANGUAGES = [
 		{ value: null, label: '자동 감지' },
@@ -129,19 +125,6 @@
 			{#if tab === 'general'}
 				<div class="flex flex-col gap-6">
 					<div class="flex items-center justify-between gap-4">
-						{@render field('테마')}
-						<div class="join">
-							{#each THEMES as t (t.value)}
-								<button
-									class={['btn join-item btn-sm', v.theme === t.value && 'btn-primary']}
-									onclick={() => settings.update({ theme: t.value })}
-								>
-									{t.label}
-								</button>
-							{/each}
-						</div>
-					</div>
-					<div class="flex items-center justify-between gap-4">
 						{@render field('전사 언어', '모델이 여러 언어를 지원할 때 사용할 언어')}
 						<select
 							class="select w-40 select-sm"
@@ -154,6 +137,8 @@
 						</select>
 					</div>
 				</div>
+			{:else if tab === 'theme'}
+				<ThemeSettings />
 			{:else if tab === 'storage'}
 				<div class="flex flex-col gap-6">
 					{@render pathRow('필기 저장 위치', settings.paths?.notesDir, 'notes')}
@@ -274,7 +259,10 @@
 			{:else}
 				<div class="flex flex-col gap-5">
 					<label class="flex flex-col gap-1.5">
-						{@render field('LLM 종류', '로컬 서버와 외부 API 중에서 고릅니다. 종류별 설정은 따로 저장됩니다.')}
+						{@render field(
+							'LLM 종류',
+							'로컬 서버와 외부 API 중에서 고릅니다. 종류별 설정은 따로 저장됩니다.'
+						)}
 						<select
 							class="select w-full select-sm"
 							value={v.summary.provider}
@@ -292,7 +280,8 @@
 					{#if v.summary.provider === 'local'}
 						<p class="text-xs leading-relaxed text-base-content/60">
 							로컬 LLM 서버의 OpenAI 호환 API로 전사 원본을 요약합니다. 예: Ollama
-							<code>http://localhost:11434/v1</code>, LM Studio <code>http://localhost:1234/v1</code>
+							<code>http://localhost:11434/v1</code>, LM Studio
+							<code>http://localhost:1234/v1</code>
 						</p>
 						<label class="flex flex-col gap-1.5">
 							{@render field('API 주소')}

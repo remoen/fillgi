@@ -177,7 +177,29 @@ export type AudioLevels = Record<string, AudioLevel>;
 
 // ── 설정 ──────────────────────────────────────────────
 
+/** 밝기 모드. 색 구성(팔레트)은 `themeId`로 따로 고른다 */
 export type Theme = 'system' | 'light' | 'dark';
+
+/**
+ * 테마를 만드는 네 가지 색 (`#rrggbb`). 나머지 UI 색은 모두 여기서 계산된다.
+ * - primary: 주 색. 버튼·강조 텍스트, 다크 모드 배경의 바탕이 된다 (진한 색 권장)
+ * - secondary: 보조 색
+ * - accent: 강조 색. 다크 모드에서는 primary와 역할을 바꿔 쓴다 (밝은 색 권장)
+ * - base: 바탕 색. 라이트 모드 배경, 다크 모드 글자색 (아주 밝은 색 권장)
+ */
+export interface ThemeColors {
+	primary: string;
+	secondary: string;
+	accent: string;
+	base: string;
+}
+
+/** 사용자가 만든 테마 */
+export interface CustomTheme {
+	id: string;
+	name: string;
+	colors: ThemeColors;
+}
 
 /** 요약에 쓸 LLM. `local`은 로컬 서버, 나머지는 외부 API */
 export type SummaryProvider = 'local' | 'claude' | 'gemini' | 'openrouter';
@@ -205,6 +227,9 @@ export interface SummarySettings {
 
 export interface Settings {
 	theme: Theme;
+	/** 사용 중인 테마 id (기본 제공 또는 `customThemes`의 id) */
+	themeId: string;
+	customThemes: CustomTheme[];
 	/** 전사 언어 (BCP-47). null이면 자동 감지 */
 	language: string | null;
 	summary: SummarySettings;

@@ -150,6 +150,41 @@ pub fn update_settings(app: AppHandle, settings: Settings) -> CmdResult<Settings
     Ok(settings)
 }
 
+// ── 테마 파일 ──
+// 경로는 사용자가 파일 대화상자에서 고른 것. 내용 검증은 프론트엔드(src/lib/theme/file.ts)가 한다.
+
+const THEME_FILE_MAX_BYTES: u64 = 64 * 1024;
+
+fn theme_file_path(path: &str) -> CmdResult<PathBuf> {
+    let path = PathBuf::from(path);
+    let is_json = path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("json"));
+    if !is_json {
+        return Err("테마 파일은 .json 이어야 합니다.".into());
+    }
+    Ok(path)
+}
+
+#[tauri::command]
+pub fn read_theme_file(path: String) -> CmdResult<String> {
+    let path = theme_file_path(&path)?;
+    let len = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    if len > THEME_FILE_MAX_BYTES {
+        return Err("테마 파일이 너무 큽니다.".into());
+    }
+    std::fs::read_to_string(&path).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn write_theme_file(path: String, contents: String) -> CmdResult<()> {
+    let path = theme_file_path(&path)?;
+    if contents.len() as u64 > THEME_FILE_MAX_BYTES {
+        return Err("테마 파일이 너무 큽니다.".into());
+    }
+    std::fs::write(&path, contents).map_err(|e| e.to_string())
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppPaths {

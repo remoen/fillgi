@@ -12,11 +12,33 @@ const DEFAULT_PROMPT: &str = "다음은 회의/강의 등을 받아 적은 전�
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
-    /// `system` | `light` | `dark`
+    /// 밝기 모드: `system` | `light` | `dark`
     pub theme: String,
+    /// 사용 중인 테마 id (기본 제공 테마 또는 `custom_themes`의 id)
+    pub theme_id: String,
+    /// 사용자가 만든 테마. 색 계산은 프론트엔드(src/lib/theme)가 한다
+    pub custom_themes: Vec<CustomTheme>,
     /// 전사 언어 (BCP-47). None이면 자동 감지
     pub language: Option<String>,
     pub summary: SummarySettings,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomTheme {
+    pub id: String,
+    pub name: String,
+    pub colors: ThemeColors,
+}
+
+/// 테마를 이루는 네 가지 색 (`#rrggbb`)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeColors {
+    pub primary: String,
+    pub secondary: String,
+    pub accent: String,
+    pub base: String,
 }
 
 /// 외부 API provider(Claude, Gemini, OpenRouter) 하나의 설정. 주소는 provider마다 고정이다.
@@ -62,6 +84,8 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: "system".into(),
+            theme_id: "fillgi".into(),
+            custom_themes: Vec::new(),
             language: None,
             summary: SummarySettings::default(),
         }
