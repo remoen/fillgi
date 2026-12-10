@@ -38,7 +38,7 @@
 	});
 
 	$effect(() => {
-		void settings.value.theme;
+		// applyTheme이 읽는 값(모드, 선택 테마, 미리보기)이 바뀌면 다시 적용된다
 		settings.applyTheme();
 	});
 

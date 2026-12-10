@@ -401,6 +401,8 @@ async function generateSummary(id: string) {
 
 let settings: Settings = {
 	theme: 'system',
+	themeId: 'fillgi',
+	customThemes: [],
 	language: null,
 	summary: {
 		provider: 'local',

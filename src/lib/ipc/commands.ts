@@ -47,6 +47,10 @@ export const stopRecording = () => invoke<void>('stop_recording');
 export const getSettings = () => invoke<Settings>('get_settings');
 export const updateSettings = (settings: Settings) =>
 	invoke<Settings>('update_settings', { settings });
+/** 테마 파일 (`.json`) 읽기/쓰기. 경로는 파일 대화상자에서 받는다 */
+export const readThemeFile = (path: string) => invoke<string>('read_theme_file', { path });
+export const writeThemeFile = (path: string, contents: string) =>
+	invoke<void>('write_theme_file', { path, contents });
 export const appPaths = () => invoke<AppPaths>('app_paths');
 export const openDir = (kind: 'notes' | 'models') => invoke<void>('open_dir', { kind });
 export const openPrivacySettings = (kind: 'microphone' | 'screen') =>
