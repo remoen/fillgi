@@ -127,6 +127,8 @@ impl Recorder {
         if config.model_id.is_some() {
             meta.model_id = config.model_id.clone();
         }
+        // Loading 상태를 보내기 전에 만들어 둔다 (여기서 실패하면 되돌릴 것이 없다)
+        let tracks_dir = store.tracks_dir(note_id)?;
         store.save_meta(&meta)?;
         emit_status(app, RecorderStatus::Loading { model_id: config.model_id.clone() });
 
@@ -173,15 +175,23 @@ impl Recorder {
             vec![None; ids.len()]
         };
 
-        let tracks_dir = store.tracks_dir(note_id)?;
         let paths: Vec<_> = tracks.iter().map(|t| tracks_dir.join(&t.file)).collect();
         let (tx, rx) = mpsc::channel::<Msg>();
         let start = Instant::now();
-        let writer = {
+        let spawned = {
             let (paths, app) = (paths.clone(), app.clone());
             std::thread::Builder::new()
                 .name("recorder-writer".into())
-                .spawn(move || wav::record_tracks(rx, paths, ids, stt, start, app))?
+                .spawn(move || wav::record_tracks(rx, paths, ids, stt, start, app))
+        };
+        let writer = match spawned {
+            Ok(writer) => writer,
+            Err(e) => {
+                workers.into_iter().for_each(|w| drop(w.join()));
+                let _ = store.save_meta(&original);
+                emit_status(app, RecorderStatus::Idle);
+                return Err(e.into());
+            }
         };
 
         let mut captures = Vec::new();
