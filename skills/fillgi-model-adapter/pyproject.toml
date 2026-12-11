@@ -7,6 +7,7 @@ name = "fillgi-model-adapter"
 version = "0.1.0"
 description = "Turn supported Hugging Face ASR models into Fillgi model packages"
 requires-python = ">=3.11"
+license = { text = "MIT" }
 dependencies = [
     "huggingface-hub>=0.34,<1",
     "transformers>=4.57,<4.58",

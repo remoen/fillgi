@@ -51,3 +51,7 @@ bun run tauri build   # 배포용 앱 번들 (.app, .dmg)
 - `#lib/*` import에는 확장자를 명시합니다 (`#lib/ipc/index.ts`, `#lib/stores/session.svelte.ts`).
 - IPC를 바꿀 때는 `src/lib/ipc/types.ts`, `docs/ipc-contract.md`, `src/lib/ipc/mock.ts`를 함께 갱신합니다.
 - 색은 daisyUI 테마 토큰(`primary`, `base-200` 등)만 씁니다. 기본 팔레트는 `src/routes/layout.css`, 테마 프리셋과 사용자 테마 계산은 `src/lib/theme/`에 있습니다.
+
+## 라이선스
+
+[MIT](LICENSE)
