@@ -436,8 +436,8 @@ const handlers: Record<string, (args: Args) => unknown> = {
 	get_settings: () => settings,
 	update_settings: (a) => (settings = a.settings as Settings),
 	app_paths: () => ({
-		notesDir: '~/Library/Application Support/dev.fillgi.app/notes',
-		modelsDir: '~/Library/Application Support/dev.fillgi.app/models'
+		notesDir: '~/Library/Application Support/io.github.remoen.fillgi/notes',
+		modelsDir: '~/Library/Application Support/io.github.remoen.fillgi/models'
 	}),
 	open_dir: () => console.info('[mock] open_dir'),
 	open_privacy_settings: () => console.info('[mock] open_privacy_settings'),

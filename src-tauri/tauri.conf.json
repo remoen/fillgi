@@ -2,7 +2,7 @@
 	"$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
 	"productName": "fillgi",
 	"version": "0.1.0",
-	"identifier": "dev.fillgi.app",
+	"identifier": "io.github.remoen.fillgi",
 	"build": {
 		"frontendDist": "../build",
 		"devUrl": "http://localhost:5173",

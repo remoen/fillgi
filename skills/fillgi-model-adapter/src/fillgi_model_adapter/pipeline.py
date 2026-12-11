@@ -460,12 +460,12 @@ def convert_locked(info, output, strategies, budget, rate, mel, frames, vocab,
 
 def models_root():
     if os.name == "nt" and os.environ.get("APPDATA"):
-        return Path(os.environ["APPDATA"]) / "dev.fillgi.app" / "models"
+        return Path(os.environ["APPDATA"]) / "io.github.remoen.fillgi" / "models"
     import sys
 
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "dev.fillgi.app" / "models"
-    return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "dev.fillgi.app" / "models"
+        return Path.home() / "Library" / "Application Support" / "io.github.remoen.fillgi" / "models"
+    return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "io.github.remoen.fillgi" / "models"
 
 
 def install(package, *, sample, expected, language=None, engine=None, root=None, progress=quiet):

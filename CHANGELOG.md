@@ -37,4 +37,5 @@
 - 프로그램과 시스템 소리 캡처는 macOS에서만 됩니다. 처음 쓸 때 **화면 및 시스템 오디오 녹음** 권한이 필요합니다.
 - 외부 요약 API 키는 설정 파일(`settings.json`)에 평문으로 저장됩니다.
 - 음성은 WAV(16kHz mono)로 저장해서 1분에 트랙당 약 1.9MB를 씁니다.
+- 개발 중에 쓰던 빌드(앱 ID `dev.fillgi.app`)의 필기와 모델은 옮겨지지 않습니다. 필요하면 `~/Library/Application Support/dev.fillgi.app/`의 `notes`, `models` 폴더를 `io.github.remoen.fillgi/`로 복사하세요.
 - 편집 직후(1초 안) 앱을 종료하면 마지막 수정이 저장되지 않을 수 있습니다.

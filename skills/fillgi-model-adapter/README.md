@@ -31,7 +31,7 @@ fillgi-adapt install ./models/tiny-package --sample ./sample.wav --expected "a k
 
 실제 추론은 Rust 1.92 이상과 플랫폼 빌드 도구가 준비된 Fillgi 체크아웃에서 Cargo로 실행합니다. 이미 빌드한 `transcribe` 바이너리는 `--engine`으로 지정할 수 있습니다. `--expected`에는 WAV에서 연속으로 발화된 문구를 지정합니다. 구두점과 대소문자를 정규화한 전사문에 그 문구가 있어야 통과합니다. 원본 체크포인트와의 토큰 비교에는 모델의 샘플레이트와 같은 모노 PCM16 WAV를 한 청크 이내 길이로 사용합니다.
 
-`convert`는 산출물과 ONNX를 검사하며, 샘플 없이 실행하면 음성 검증 결과를 `skipped`로 기록합니다. `install`은 설치 사본으로 실제 Fillgi 추론을 다시 실행하고 성공한 패키지만 게시합니다. 기본 모델 디렉터리는 Windows에서 `%APPDATA%/dev.fillgi.app/models`, macOS에서 `~/Library/Application Support/dev.fillgi.app/models`, Linux에서 `$XDG_DATA_HOME/dev.fillgi.app/models`입니다. 앱에서 표시하는 모델 경로가 다르거나 테스트용 레지스트리를 사용하려면 `--models-dir`을 지정합니다.
+`convert`는 산출물과 ONNX를 검사하며, 샘플 없이 실행하면 음성 검증 결과를 `skipped`로 기록합니다. `install`은 설치 사본으로 실제 Fillgi 추론을 다시 실행하고 성공한 패키지만 게시합니다. 기본 모델 디렉터리는 Windows에서 `%APPDATA%/io.github.remoen.fillgi/models`, macOS에서 `~/Library/Application Support/io.github.remoen.fillgi/models`, Linux에서 `$XDG_DATA_HOME/io.github.remoen.fillgi/models`입니다. 앱에서 표시하는 모델 경로가 다르거나 테스트용 레지스트리를 사용하려면 `--models-dir`을 지정합니다.
 
 ## 지원 범위
 
