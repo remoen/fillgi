@@ -48,21 +48,29 @@ macOS는 ScreenCaptureKit / Core Audio process tap, Windows는 WASAPI process lo
 
 ## Commands
 
-| 이름                 | 인자                               | 반환             | 설명                                                                          |
-| -------------------- | ---------------------------------- | ---------------- | ----------------------------------------------------------------------------- |
-| `list_models`        | -                                  | `ModelInfo[]`    | 모델 디렉터리의 `fillgi.model.toml`을 스캔                                    |
-| `list_catalog`       | -                                  | `CatalogModel[]` | 앱에서 받을 수 있는 모델 목록과 설치 여부                                     |
-| `download_model`     | `id: string`                       | `boolean`        | 모델을 받아 모델 폴더에 설치. 진행은 `model:download`. 취소하면 `false`       |
-| `cancel_download`    | `id: string`                       | `void`           | 받는 중인 다운로드 취소                                                       |
-| `list_audio_sources` | -                                  | `AudioSources`   | 입력 장치, 소리를 내는 프로그램, 시스템 오디오 가능 여부                      |
-| `list_notes`         | -                                  | `NoteMeta[]`     | 최신순                                                                        |
-| `get_note`           | `id: string`                       | `Note`           | 녹음 중인 필기면 `audioPath`는 null                                           |
-| `update_note`        | `id: string`, `patch: NotePatch`   | `NoteMeta`       | 제목/요약 노트 저장. 프론트엔드가 600ms 디바운스해서 호출                     |
-| `delete_note`        | `id: string`                       | `void`           | 녹음 중인 필기는 삭제 불가                                                    |
-| `start_recording`    | `config: RecordingConfig`          | `NoteMeta`       | 새 필기를 만들고 모델 로드 + 캡처 시작. 이미 녹음 중이면 에러                 |
-| `stop_recording`     | -                                  | `void`           | 남은 오디오를 flush해 마지막 `transcript:final`을 보낸 뒤 `idle`로 전환       |
-| `read_theme_file`    | `path: string`                     | `string`         | 테마 파일(`.json`, 64KB 이하) 내용. 검증은 프론트엔드 `src/lib/theme/file.ts` |
-| `write_theme_file`   | `path: string`, `contents: string` | `void`           | 테마 파일 내보내기. 경로는 저장 대화상자에서 받은 것                          |
+| 이름                    | 인자                                        | 반환             | 설명                                                                          |
+| ----------------------- | ------------------------------------------- | ---------------- | ----------------------------------------------------------------------------- |
+| `list_models`           | -                                           | `ModelInfo[]`    | 모델 디렉터리의 `fillgi.model.toml`을 스캔                                    |
+| `list_catalog`          | -                                           | `CatalogModel[]` | 앱에서 받을 수 있는 모델 목록과 설치 여부                                     |
+| `download_model`        | `id: string`                                | `boolean`        | 모델을 받아 모델 폴더에 설치. 진행은 `model:download`. 취소하면 `false`       |
+| `cancel_download`       | `id: string`                                | `void`           | 받는 중인 다운로드 취소                                                       |
+| `list_audio_sources`    | -                                           | `AudioSources`   | 입력 장치, 소리를 내는 프로그램, 시스템 오디오 가능 여부                      |
+| `list_notes`            | -                                           | `NoteMeta[]`     | 최신순                                                                        |
+| `get_note`              | `id: string`                                | `Note`           | 음성 파일이 아직 없으면 `audioPath`는 null                                    |
+| `create_note`           | `title: string`                             | `NoteMeta`       | 빈 필기를 만든다                                                              |
+| `update_note`           | `id: string`, `patch: NotePatch`            | `NoteMeta`       | 제목/요약 노트 저장. 프론트엔드가 600ms 디바운스해서 호출                     |
+| `delete_note`           | `id: string`                                | `void`           | 녹음 중인 필기는 삭제 불가                                                    |
+| `import_audio`          | `path: string`, `title: string \| null`     | `NoteMeta`       | 음성 파일(wav, mp3, m4a 등)을 16kHz mono로 변환해 새 필기를 만든다            |
+| `generate_summary`      | `id: string`                                | `string`         | 전사 원본을 요약해 `summary.md`에 저장하고 마크다운을 반환 (아래 "요약")      |
+| `start_recording`       | `noteId: string`, `config: RecordingConfig` | `NoteMeta`       | 열린 필기에 녹음 시작 (모델 로드 + 캡처). 이미 녹음 중이면 에러               |
+| `stop_recording`        | -                                           | `void`           | 남은 오디오를 flush해 마지막 `transcript:final`을 보낸 뒤 `idle`로 전환       |
+| `get_settings`          | -                                           | `Settings`       | 설정 파일이 없으면 기본값                                                     |
+| `update_settings`       | `settings: Settings`                        | `Settings`       | 설정 전체를 저장                                                              |
+| `read_theme_file`       | `path: string`                              | `string`         | 테마 파일(`.json`, 64KB 이하) 내용. 검증은 프론트엔드 `src/lib/theme/file.ts` |
+| `write_theme_file`      | `path: string`, `contents: string`          | `void`           | 테마 파일 내보내기. 경로는 저장 대화상자에서 받은 것                          |
+| `app_paths`             | -                                           | `AppPaths`       | 필기/모델 폴더 경로                                                           |
+| `open_dir`              | `kind: "notes" \| "models"`                 | `void`           | 폴더를 Finder에서 연다                                                        |
+| `open_privacy_settings` | `kind: "microphone" \| "screen"`            | `void`           | macOS 개인정보 보호 설정(마이크, 화면 및 시스템 오디오 녹음)을 연다           |
 
 명령 실패는 `Err(String)`으로 반환합니다. 프론트엔드는 이를 토스트로 그대로 보여줍니다.
 
