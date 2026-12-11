@@ -51,8 +51,10 @@ class NotesStore {
 	async reload() {
 		if (!this.current) return;
 		await this.flush();
-		const note = await errors.guard(() => getNote(this.current!.meta.id));
-		if (note) this.current = note;
+		const id = this.current?.meta.id;
+		if (!id) return;
+		const note = await errors.guard(() => getNote(id));
+		if (note && this.current?.meta.id === id) this.current = note;
 	}
 
 	close() {
@@ -85,7 +87,15 @@ class NotesStore {
 
 		this.#pending = {};
 		this.saveState = 'saving';
-		await errors.guard(() => updateNote(note.meta.id, patch));
+		const saved = await errors.guard(() => updateNote(note.meta.id, patch));
+		if (!saved) {
+			// 실패한 변경은 버리지 않고 다음 저장 때 다시 보낸다 (그사이 들어온 변경이 우선)
+			if (this.current?.meta.id === note.meta.id) {
+				this.#pending = { ...patch, ...this.#pending };
+				this.saveState = 'pending';
+			}
+			return;
+		}
 		if (Object.keys(this.#pending).length === 0) this.saveState = 'saved';
 	}
 
@@ -133,13 +143,24 @@ class NotesStore {
 		}
 	}
 
-	async remove(id: string) {
-		if (this.current?.meta.id === id) {
+	/** 필기를 지운다. 성공하면 true */
+	async remove(id: string): Promise<boolean> {
+		const isCurrent = this.current?.meta.id === id;
+		// 지울 필기에 저장이 예약돼 있으면 삭제 뒤에 다시 쓰지 않도록 먼저 취소한다
+		if (isCurrent) clearTimeout(this.#timer);
+		const ok =
+			(await errors.guard(async () => {
+				await deleteNote(id);
+				return true;
+			})) ?? false;
+		if (ok && this.current?.meta.id === id) {
 			this.#pending = {};
 			this.current = null;
+		} else if (!ok && isCurrent && Object.keys(this.#pending).length > 0) {
+			this.#timer = setTimeout(() => void this.flush(), SAVE_DELAY_MS);
 		}
-		await errors.guard(() => deleteNote(id));
 		await this.refresh();
+		return ok;
 	}
 }
 

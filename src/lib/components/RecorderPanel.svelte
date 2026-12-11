@@ -200,7 +200,11 @@
 				<ArrowUpRight size={16} />
 			</button>
 		{/if}
-		<button class="btn btn-error btn-sm" onclick={() => recorder.stop()}>
+		<button
+			class="btn btn-error btn-sm"
+			onclick={() => recorder.stop()}
+			disabled={recorder.stopping}
+		>
 			<Square size={12} fill="currentColor" />
 			<span class="font-mono tabular-nums">{formatTimestamp(elapsed)}</span>
 		</button>

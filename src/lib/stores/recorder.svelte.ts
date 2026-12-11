@@ -100,8 +100,17 @@ class RecorderStore {
 		if (notes.current?.meta.id === noteId) notes.current.meta = meta;
 	}
 
+	/** 정지 처리(믹스, 남은 전사) 중. 버튼을 두 번 누르지 않게 한다 */
+	stopping = $state(false);
+
 	async stop() {
-		await errors.guard(stopRecording);
+		if (this.stopping) return;
+		this.stopping = true;
+		try {
+			await errors.guard(stopRecording);
+		} finally {
+			this.stopping = false;
+		}
 	}
 
 	#onStatus(status: RecorderStatus) {

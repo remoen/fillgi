@@ -144,7 +144,11 @@ function build(view: EditorView): DecorationSet {
 				} else if (name === 'QuoteMark') {
 					const end = state.doc.sliceString(node.to, node.to + 1) === ' ' ? node.to + 1 : node.to;
 					items.push({ from: node.from, to: end, deco: hide });
-				} else if (HIDDEN_MARKS.has(name)) {
+				} else if (
+					HIDDEN_MARKS.has(name) &&
+					(name !== 'URL' || node.node.parent?.name === 'Link')
+				) {
+					// URL은 [텍스트](주소)의 주소일 때만 숨긴다. 본문의 맨 주소와 <autolink>는 그대로 보인다
 					items.push({ from: node.from, to: node.to, deco: hide });
 				}
 			}

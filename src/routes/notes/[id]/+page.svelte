@@ -47,8 +47,7 @@
 			confirmDelete = true;
 			return;
 		}
-		await notes.remove(id);
-		await goto(resolve('/'));
+		if (await notes.remove(id)) await goto(resolve('/'));
 	}
 </script>
 
@@ -78,7 +77,7 @@
 			class={['btn btn-sm', confirmDelete ? 'btn-error' : 'btn-ghost']}
 			onclick={remove}
 			onblur={() => (confirmDelete = false)}
-			disabled={live}
+			disabled={live || recorder.isLoading}
 		>
 			<Trash size={14} />
 			{confirmDelete ? '정말 삭제' : '삭제'}

@@ -63,6 +63,7 @@
 			<MarkdownEditor
 				value={summary}
 				onchange={(value: string) => notes.edit({ summary: value })}
+				readonly={generating}
 				placeholder="마크다운으로 요약 노트를 작성하세요. ## 제목, - 목록, - [ ] 할 일"
 			/>
 		{/key}

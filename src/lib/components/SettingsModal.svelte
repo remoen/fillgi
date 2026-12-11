@@ -128,7 +128,7 @@
 						{@render field('전사 언어', '모델이 여러 언어를 지원할 때 사용할 언어')}
 						<select
 							class="select w-40 select-sm"
-							value={v.language}
+							value={v.language ?? ''}
 							onchange={(e) => settings.update({ language: e.currentTarget.value || null })}
 						>
 							{#each LANGUAGES as l (l.value)}

@@ -175,8 +175,15 @@
 						<input
 							class="input w-full font-mono input-sm"
 							value={draft.colors[f.key]}
-							oninput={(e) => setColor(f.key, e.currentTarget.value)}
-							onblur={(e) => draft && (e.currentTarget.value = draft.colors[f.key])}
+							oninput={(e) => {
+								// 3자리(#abc)는 입력 도중일 수 있으므로 6자리일 때만 바로 반영하고, 나머지는 blur에서
+								if (/^#?[0-9a-f]{6}$/i.test(e.currentTarget.value.trim()))
+									setColor(f.key, e.currentTarget.value);
+							}}
+							onblur={(e) => {
+								setColor(f.key, e.currentTarget.value);
+								if (draft) e.currentTarget.value = draft.colors[f.key];
+							}}
 							maxlength="7"
 							spellcheck="false"
 							aria-label="{f.label} 색 코드"
