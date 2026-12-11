@@ -81,6 +81,8 @@ function activeLines(state: EditorState): Set<number> {
 	return lines;
 }
 
+const isLinkTarget = (parent: string | undefined) => parent === 'Link' || parent === 'Image';
+
 function build(view: EditorView): DecorationSet {
 	const { state } = view;
 	const active = view.hasFocus ? activeLines(state) : new Set<number>();
@@ -146,9 +148,9 @@ function build(view: EditorView): DecorationSet {
 					items.push({ from: node.from, to: end, deco: hide });
 				} else if (
 					HIDDEN_MARKS.has(name) &&
-					(name !== 'URL' || node.node.parent?.name === 'Link')
+					(name !== 'URL' || isLinkTarget(node.node.parent?.name))
 				) {
-					// URL은 [텍스트](주소)의 주소일 때만 숨긴다. 본문의 맨 주소와 <autolink>는 그대로 보인다
+					// URL은 [텍스트](주소), ![대체](주소)의 주소일 때만 숨긴다. 본문의 맨 주소와 <autolink>는 그대로 보인다
 					items.push({ from: node.from, to: node.to, deco: hide });
 				}
 			}

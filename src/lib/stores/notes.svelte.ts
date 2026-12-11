@@ -43,6 +43,10 @@ class NotesStore {
 
 	async open(id: string) {
 		await this.flush();
+		// 저장에 실패해 남은 변경은 이전 필기 것이므로 새 필기로 넘기지 않는다 (에러는 이미 표시됨)
+		clearTimeout(this.#timer);
+		this.#pending = {};
+		this.saveState = 'saved';
 		const note = await errors.guard(() => getNote(id));
 		this.current = note ?? null;
 	}
