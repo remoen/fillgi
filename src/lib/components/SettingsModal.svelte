@@ -304,7 +304,7 @@
 							/>
 						</label>
 					{:else}
-						{@const p = v.summary.provider as RemoteProvider}
+						{@const p = v.summary.provider}
 						<p class="text-xs leading-relaxed text-base-content/60">
 							{REMOTE[p].label} API로 요약합니다. 전사 내용이 외부 서비스로 전송됩니다.
 						</p>

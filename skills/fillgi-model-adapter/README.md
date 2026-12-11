@@ -6,12 +6,12 @@ Hugging Face의 Whisper 음성 인식 모델을 Fillgi 모델 패키지로 만�
 
 Fillgi 저장소 루트에서 Python 3.11 또는 3.12 가상환경을 사용합니다. ONNX 재사용에는 PyTorch가 필요 없습니다.
 
-~~~powershell
+```powershell
 py -3.12 -m venv ./skills/fillgi-model-adapter/.venv
 $python = "./skills/fillgi-model-adapter/.venv/Scripts/python.exe"
 & $python -m pip install -e "./skills/fillgi-model-adapter[test]"
 & $python -m pip install "torch>=2.9,<2.10" --index-url https://download.pytorch.org/whl/cpu
-~~~
+```
 
 마지막 명령은 safetensors 내보내기용입니다. 기본 인덱스를 사용하는 환경에서는 `-e "./skills/fillgi-model-adapter[export,test]"`로 설치할 수도 있습니다. macOS와 Linux에서는 같은 디렉터리에 `python3 -m venv`로 가상환경을 만든 뒤 그 안의 `bin/python`을 사용합니다.
 
@@ -19,13 +19,13 @@ $python = "./skills/fillgi-model-adapter/.venv/Scripts/python.exe"
 
 가상환경을 활성화하거나 `fillgi-adapt` 대신 가상환경의 `Scripts\fillgi-adapt.exe`를 사용합니다. 아래 예시는 저장소 루트에서 실행합니다.
 
-~~~text
+```text
 fillgi-adapt inspect https://huggingface.co/openai/whisper-tiny
 fillgi-adapt plan openai/whisper-tiny
 fillgi-adapt convert openai/whisper-tiny --output ./models/tiny-package --progress
 fillgi-adapt validate ./models/tiny-package --sample ./sample.wav --expected "a known phrase from the recording" --lang en
 fillgi-adapt install ./models/tiny-package --sample ./sample.wav --expected "a known phrase from the recording" --lang en
-~~~
+```
 
 `adapt`는 변환, 검증, 설치를 한 번에 실행합니다. `--revision`으로 브랜치, 태그, SHA를 지정할 수 있으며, 변환 보고서에는 실제 사용한 SHA가 남습니다. `plan`에서 파일 크기와 전략 후보를 확인한 뒤 필요한 경우 `--max-download-mib`로 기본 512 MiB의 누적 파일 예산을 조정합니다. `--strategy reuse-onnx` 또는 `--strategy export-safetensors`는 각각의 경로만 실행합니다. 기존 출력 폴더는 보존되므로 같은 패키지를 다시 확인하려면 `validate`를 사용합니다.
 
@@ -51,14 +51,14 @@ CLI의 stdout은 `ok`와 `result` 또는 `error`를 담는 JSON 한 줄입니다
 
 Agent 스킬의 원본은 이 디렉터리입니다. 프로젝트 루트에서 원하는 Agent의 스킬 경로에 이 폴더를 복사하거나 링크합니다.
 
-| Agent | 프로젝트에서 발견하는 경로 |
-| --- | --- |
+| Agent       | 프로젝트에서 발견하는 경로                     |
+| ----------- | ---------------------------------------------- |
 | Claude Code | `.claude/skills/fillgi-model-adapter/SKILL.md` |
-| Codex | `.agents/skills/fillgi-model-adapter/SKILL.md` |
+| Codex       | `.agents/skills/fillgi-model-adapter/SKILL.md` |
 
 Windows에서는 `New-Item -ItemType Junction`으로 디렉터리를 연결할 수 있습니다. 프로젝트 설정은 [Claude Code 스킬 문서](https://code.claude.com/docs/en/skills)와 [Codex 스킬 문서](https://developers.openai.com/codex/skills)를 참고합니다.
 
-~~~text
+```text
 python -m pytest -q skills/fillgi-model-adapter/tests
 cargo test --locked -p fillgi-stt
-~~~
+```

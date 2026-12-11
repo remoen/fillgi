@@ -19,11 +19,11 @@ Hub 모듈은 모델 메타데이터와 선택한 파일을 고정 SHA에서 읽
 
 영어 발화가 들어 있는 [LibriSpeech WAV 샘플](https://huggingface.co/datasets/hf-internal-testing/dummy-audio-samples/blob/main/librispeech_mr_quilter.wav)의 기대 문구는 `we are glad to welcome his gospel`로 설정했다. WAV의 SHA-256은 `799f78ed4beb4de7ceae3a809262d4ce242394342ccd1d58cef7d49dbc2def46`이다.
 
-| Hugging Face 모델 | 고정 리비전 | 변환 경로 | ONNX 및 Fillgi 전사 | 원본 비교 |
-| --- | --- | --- | --- | --- |
-| [openai/whisper-tiny](https://huggingface.co/openai/whisper-tiny) | `169d4a4341b33bc18d8881c4b69c2e104e1cc0af` | safetensors 내보내기 | 기대 문구 일치 | PyTorch와 ONNX 토큰 21개 일치 |
-| [FrancescoBonzi/whisper-tiny-librispeech](https://huggingface.co/FrancescoBonzi/whisper-tiny-librispeech) | `c0c3b75bd72369e4f0885d384c43b073a54de4b2` | safetensors 내보내기 | 기대 문구 일치 | PyTorch와 ONNX 토큰 19개 일치 |
-| [onnx-community/whisper-tiny](https://huggingface.co/onnx-community/whisper-tiny) | `ff4177021cc41f7db950912b73ea4fdf7d01d8e7` | 기존 ONNX 재사용 | 기대 문구 일치 | 원본 체크포인트 비교 생략 |
+| Hugging Face 모델                                                                                         | 고정 리비전                                | 변환 경로            | ONNX 및 Fillgi 전사 | 원본 비교                     |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------- | ------------------- | ----------------------------- |
+| [openai/whisper-tiny](https://huggingface.co/openai/whisper-tiny)                                         | `169d4a4341b33bc18d8881c4b69c2e104e1cc0af` | safetensors 내보내기 | 기대 문구 일치      | PyTorch와 ONNX 토큰 21개 일치 |
+| [FrancescoBonzi/whisper-tiny-librispeech](https://huggingface.co/FrancescoBonzi/whisper-tiny-librispeech) | `c0c3b75bd72369e4f0885d384c43b073a54de4b2` | safetensors 내보내기 | 기대 문구 일치      | PyTorch와 ONNX 토큰 19개 일치 |
+| [onnx-community/whisper-tiny](https://huggingface.co/onnx-community/whisper-tiny)                         | `ff4177021cc41f7db950912b73ea4fdf7d01d8e7` | 기존 ONNX 재사용     | 기대 문구 일치      | 원본 체크포인트 비교 생략     |
 
 공식 Tiny의 Fillgi 전사 결과는 “Mr. Quilter is the apostle of the middle classes and we are glad to welcome his gospel.”이었다. 파인튜닝 모델은 같은 문장을 소문자로 전사했다. 재사용 경로는 `encoder_model_bnb4.onnx`와 `decoder_model_int8.onnx`를 그래프 검사와 실행으로 선택했다.
 
