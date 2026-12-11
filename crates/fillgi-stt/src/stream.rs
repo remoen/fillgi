@@ -195,10 +195,17 @@ impl StreamingTranscriber {
         let start = self.buf_start;
         let end = start + self.buf.len() as u64;
         let enough = self.speech_samples >= self.ms_to_samples(self.cfg.min_speech_ms);
-        if enough && !self.buf.is_empty() {
+        // 모델 호출 전에 상태를 비운다: 전사가 실패해도 같은 구간을 매 프레임 다시 돌리지 않도록
+        let buf = std::mem::take(&mut self.buf);
+        self.buf_start = end;
+        self.speech_samples = 0;
+        self.silence_samples = 0;
+        self.since_partial = 0;
+        self.last_partial.clear();
+        if enough && !buf.is_empty() {
             let text = self
                 .model
-                .transcribe_chunk(&self.buf, self.cfg.language.as_deref())?;
+                .transcribe_chunk(&buf, self.cfg.language.as_deref())?;
             if !text.is_empty() {
                 events.push(StreamEvent::Final {
                     id: self.next_id,
@@ -209,12 +216,6 @@ impl StreamingTranscriber {
                 self.next_id += 1;
             }
         }
-        self.buf.clear();
-        self.buf_start = end;
-        self.speech_samples = 0;
-        self.silence_samples = 0;
-        self.since_partial = 0;
-        self.last_partial.clear();
         Ok(())
     }
 

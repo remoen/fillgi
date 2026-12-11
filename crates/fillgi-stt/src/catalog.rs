@@ -17,6 +17,10 @@ use std::time::{Duration, Instant};
 
 pub const HUGGINGFACE: &str = "https://huggingface.co";
 
+/// 연결/응답 대기와 읽기 한 번에 허용하는 시간. 네트워크가 끊기면 이 시간 뒤에 에러로 끝나야
+/// 취소 플래그도 확인할 수 있다 (ureq 기본값은 타임아웃 없음).
+const NETWORK_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// 받을 파일 하나
 #[derive(Debug, Clone)]
 pub struct RemoteFile {
@@ -192,14 +196,18 @@ pub fn install(
     mut on_progress: impl FnMut(Progress),
 ) -> Result<InstalledModel> {
     let target = models_dir.join(entry.id);
-    if target.exists() {
-        return Err(Error::Invalid(format!("이미 설치된 모델: {}", entry.id)));
-    }
-    let tmp = models_dir.join(format!(".download-{}", entry.id));
     let io_err = |path: &Path| {
         let path = path.to_path_buf();
         move |source| Error::Io { path, source }
     };
+    if target.join(MANIFEST_FILE).is_file() {
+        return Err(Error::Invalid(format!("이미 설치된 모델: {}", entry.id)));
+    }
+    // 매니페스트 없는 폴더는 설치가 중간에 끊긴 흔적 (목록에도 미설치로 보인다). 지우고 다시 받는다
+    if target.exists() {
+        std::fs::remove_dir_all(&target).map_err(io_err(&target))?;
+    }
+    let tmp = models_dir.join(format!(".download-{}", entry.id));
     // 전에 받다 만 게 있으면 처음부터
     if tmp.exists() {
         std::fs::remove_dir_all(&tmp).map_err(io_err(&tmp))?;
@@ -220,7 +228,9 @@ pub fn install(
                 source,
             });
         }
-        InstalledModel::open(&target)
+        InstalledModel::open(&target).inspect_err(|_| {
+            let _ = std::fs::remove_dir_all(&target);
+        })
     });
     if result.is_err() {
         let _ = std::fs::remove_dir_all(&tmp);
@@ -239,6 +249,12 @@ fn download_all(
     let mut sizes: Vec<u64> = entry.files.iter().map(|f| f.approx_bytes).collect();
     let mut done_before = 0u64; // 앞 파일들 합계
     let mut last_report = Instant::now() - Duration::from_secs(1);
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(NETWORK_TIMEOUT))
+        .timeout_recv_response(Some(NETWORK_TIMEOUT))
+        .timeout_per_read(Some(NETWORK_TIMEOUT))
+        .build()
+        .into();
 
     for (i, file) in entry.files.iter().enumerate() {
         let url = format!(
@@ -256,7 +272,8 @@ fn download_all(
         }
         log::info!("다운로드: {url}");
 
-        let mut resp = ureq::get(&url)
+        let mut resp = agent
+            .get(&url)
             .call()
             .map_err(|e| Error::Download(format!("{}: {e}", file.path)))?;
         let expected = resp.body().content_length();

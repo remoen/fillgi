@@ -193,8 +193,23 @@ impl Manifest {
         if self.id.trim().is_empty() {
             return Err(bad("id가 비어 있음"));
         }
-        if self.id.contains(['/', '\\']) {
+        if self.id.contains(['/', '\\']) || self.id == "." || self.id == ".." {
             return Err(bad("id에 경로 구분자를 쓸 수 없음"));
+        }
+        // 파일은 모델 폴더 안의 상대 경로여야 한다 (절대 경로나 `..`로 폴더 밖을 가리키지 못하게)
+        for file in self.file_list() {
+            let rel = Path::new(file);
+            let escapes = rel.components().any(|c| {
+                !matches!(
+                    c,
+                    std::path::Component::Normal(_) | std::path::Component::CurDir
+                )
+            });
+            if file.trim().is_empty() || escapes {
+                return Err(bad(&format!(
+                    "파일 경로는 모델 폴더 안의 상대 경로여야 함: {file}"
+                )));
+            }
         }
         match self.family {
             ModelFamily::EncoderDecoder => {
@@ -314,5 +329,20 @@ tokenizer = "tokenizer.json"
     fn rejects_path_in_id() {
         let text = WHISPER.replace("whisper-small", "../evil");
         assert!(Manifest::from_str(&text, Path::new("x.toml")).is_err());
+        let text = WHISPER.replace("\"whisper-small\"", "\"..\"");
+        assert!(Manifest::from_str(&text, Path::new("x.toml")).is_err());
+    }
+
+    #[test]
+    fn rejects_files_outside_model_dir() {
+        for bad in ["../../etc/passwd", "/etc/passwd", "onnx/../../x.onnx"] {
+            let text = WHISPER.replace("onnx/encoder_model.onnx", bad);
+            assert!(
+                Manifest::from_str(&text, Path::new("x.toml")).is_err(),
+                "{bad}"
+            );
+        }
+        let text = WHISPER.replace("onnx/encoder_model.onnx", "./onnx/encoder_model.onnx");
+        assert!(Manifest::from_str(&text, Path::new("x.toml")).is_ok());
     }
 }
