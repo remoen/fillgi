@@ -1,10 +1,18 @@
 //! 오디오 캡처. 각 소스는 자기 스레드에서 16kHz mono f32 청크를 만들어 하나의 채널로 보낸다.
 
+#[cfg(windows)]
+pub mod loopback;
 pub mod mic;
 pub mod resample;
 #[cfg(target_os = "macos")]
 pub mod sck;
 pub mod wav;
+
+/// 프로그램/시스템 소리 캡처 구현: macOS는 ScreenCaptureKit, Windows는 WASAPI 프로세스 루프백
+#[cfg(windows)]
+pub use loopback as platform;
+#[cfg(target_os = "macos")]
+pub use sck as platform;
 
 use std::any::Any;
 use std::sync::mpsc;
@@ -61,7 +69,16 @@ pub fn list_sources() -> AudioSources {
             (Vec::new(), Some("화면 및 시스템 오디오 녹음 권한이 필요합니다.".to_string()))
         }
     };
-    #[cfg(not(target_os = "macos"))]
+    // Windows는 권한이 필요 없어서 목록을 못 읽어도 시스템 소리는 쓸 수 있다
+    #[cfg(windows)]
+    let (apps, system_error) = match loopback::list_apps() {
+        Ok(apps) => (apps, None),
+        Err(e) => {
+            log::warn!("프로그램 목록 실패: {e:#}");
+            (Vec::new(), None)
+        }
+    };
+    #[cfg(not(any(target_os = "macos", windows)))]
     let (apps, system_error) =
         (Vec::new(), Some("이 운영체제에서는 아직 지원하지 않습니다.".to_string()));
 
@@ -142,8 +159,8 @@ mod smoke {
             Ok(h) => handles.push(h),
             Err(e) => println!("mic error: {e:#}"),
         }
-        #[cfg(target_os = "macos")]
-        match sck::start(sck::Target::System, 1, tx.clone()) {
+        #[cfg(any(target_os = "macos", windows))]
+        match platform::start(platform::Target::System, 1, tx.clone()) {
             Ok(h) => handles.push(h),
             Err(e) => println!("system error: {e:#}"),
         }

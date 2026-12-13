@@ -25,6 +25,9 @@
 	type Tab = 'general' | 'theme' | 'storage' | 'models' | 'summary';
 	let tab = $state<Tab>('general');
 
+	// Windows는 프로그램/시스템 소리에 권한이 필요 없고, 마이크 권한만 있다
+	const isWindows = navigator.userAgent.includes('Windows');
+
 	const TABS = [
 		{ id: 'general', label: '일반', icon: SlidersHorizontal },
 		{ id: 'theme', label: '테마', icon: Palette },
@@ -147,7 +150,12 @@
 						<code>tracks/</code>(소스별 트랙), <code>transcript.md</code>, <code>summary.md</code>
 					</p>
 					<div class="flex flex-col gap-2">
-						{@render field('권한', '소리가 잡히지 않으면 macOS 권한을 확인하세요')}
+						{@render field(
+							'권한',
+							isWindows
+								? '마이크 소리가 잡히지 않으면 Windows 개인정보 설정을 확인하세요'
+								: '소리가 잡히지 않으면 macOS 권한을 확인하세요'
+						)}
 						<div class="flex flex-wrap gap-2">
 							<button
 								class="btn btn-sm"
@@ -155,12 +163,14 @@
 							>
 								마이크 권한
 							</button>
-							<button
-								class="btn btn-sm"
-								onclick={() => errors.guard(() => openPrivacySettings('screen'))}
-							>
-								화면 및 시스템 오디오 녹음 권한
-							</button>
+							{#if !isWindows}
+								<button
+									class="btn btn-sm"
+									onclick={() => errors.guard(() => openPrivacySettings('screen'))}
+								>
+									화면 및 시스템 오디오 녹음 권한
+								</button>
+							{/if}
 						</div>
 						{#if recorder.available.systemError}
 							<p class="text-xs text-warning">{recorder.available.systemError}</p>

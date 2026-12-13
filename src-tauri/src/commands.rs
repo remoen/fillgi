@@ -214,18 +214,29 @@ pub fn open_dir(app: AppHandle, kind: String) -> CmdResult<()> {
         .map_err(|e| e.to_string())
 }
 
-/// 개인정보 보호 설정 열기: `microphone` | `screen` (화면 및 시스템 오디오 녹음)
+/// 개인정보 보호 설정 열기: `microphone` | `screen` (화면 및 시스템 오디오 녹음, macOS만)
 #[tauri::command]
 pub fn open_privacy_settings(app: AppHandle, kind: String) -> CmdResult<()> {
-    let pane = match kind.as_str() {
+    let url = privacy_settings_url(&kind)?;
+    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+fn privacy_settings_url(kind: &str) -> CmdResult<String> {
+    match kind {
+        "microphone" => Ok("ms-settings:privacy-microphone".into()),
+        // Windows는 프로그램/시스템 소리 캡처에 권한이 필요 없다
+        "screen" => Err("Windows에서는 따로 권한이 필요 없습니다".into()),
+        _ => Err(format!("알 수 없는 설정: {kind}")),
+    }
+}
+
+#[cfg(not(windows))]
+fn privacy_settings_url(kind: &str) -> CmdResult<String> {
+    let pane = match kind {
         "microphone" => "Privacy_Microphone",
         "screen" => "Privacy_ScreenCapture",
         _ => return Err(format!("알 수 없는 설정: {kind}")),
     };
-    app.opener()
-        .open_url(
-            format!("x-apple.systempreferences:com.apple.preference.security?{pane}"),
-            None::<&str>,
-        )
-        .map_err(|e| e.to_string())
+    Ok(format!("x-apple.systempreferences:com.apple.preference.security?{pane}"))
 }

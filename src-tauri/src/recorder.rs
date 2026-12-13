@@ -69,11 +69,11 @@ fn describe(source: &CaptureSource) -> NoteSource {
         CaptureSource::Input { device_id } => {
             ("input".to_string(), SourceKind::Input, audio::mic::label(device_id.as_deref()))
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         CaptureSource::App { app_id } => {
-            (format!("app:{app_id}"), SourceKind::App, audio::sck::app_name(app_id))
+            (format!("app:{app_id}"), SourceKind::App, audio::platform::app_name(app_id))
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", windows)))]
         CaptureSource::App { app_id } => (format!("app:{app_id}"), SourceKind::App, app_id.clone()),
         CaptureSource::System => ("system".to_string(), SourceKind::System, "시스템 오디오".to_string()),
     };
@@ -83,13 +83,13 @@ fn describe(source: &CaptureSource) -> NoteSource {
 fn start_capture(source: &CaptureSource, index: usize, tx: audio::ChunkSender) -> Result<CaptureHandle> {
     match source {
         CaptureSource::Input { device_id } => audio::mic::start(device_id.clone(), index, tx),
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         CaptureSource::App { app_id } => {
-            audio::sck::start(audio::sck::Target::App(app_id.clone()), index, tx)
+            audio::platform::start(audio::platform::Target::App(app_id.clone()), index, tx)
         }
-        #[cfg(target_os = "macos")]
-        CaptureSource::System => audio::sck::start(audio::sck::Target::System, index, tx),
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(any(target_os = "macos", windows))]
+        CaptureSource::System => audio::platform::start(audio::platform::Target::System, index, tx),
+        #[cfg(not(any(target_os = "macos", windows)))]
         _ => bail!("이 운영체제에서는 아직 프로그램/시스템 소리 캡처를 지원하지 않습니다"),
     }
 }

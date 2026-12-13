@@ -26,10 +26,16 @@
 
 ## 설치
 
-[Releases](https://github.com/remoen/fillgi/releases)에서 `.dmg`를 받아 설치합니다. macOS 13 이상이 필요합니다.
+[Releases](https://github.com/remoen/fillgi/releases)에서 운영체제에 맞는 파일을 받아 설치합니다.
 
-> 앱은 코드 서명과 공증 없이 배포합니다. 처음 열 때 macOS가 막으면 Finder에서 앱을 우클릭해 **열기**를 고르거나,
-> **시스템 설정 > 개인정보 보호 및 보안**에서 **그래도 열기**를 누르세요.
+| 운영체제 | 파일                     | 요구 사항                     |
+| -------- | ------------------------ | ----------------------------- |
+| macOS    | `.dmg`                   | macOS 13 이상                 |
+| Windows  | `-setup.exe` 또는 `.msi` | Windows 10 2004 이상 (64비트) |
+
+> 앱은 코드 서명 없이 배포합니다.
+> macOS에서 처음 열 때 막히면 Finder에서 앱을 우클릭해 **열기**를 고르거나, **시스템 설정 > 개인정보 보호 및 보안**에서 **그래도 열기**를 누르세요.
+> Windows에서 SmartScreen 경고가 뜨면 **추가 정보 > 실행**을 누르세요.
 
 처음 실행하면 **설정 > 모델**에서 STT 모델(Whisper small 권장)을 받은 뒤, **새 필기**를 만들고 받아 적을 소리를 골라 **녹음**합니다.
 
@@ -62,16 +68,17 @@
 
 **백엔드 (Rust)**
 
-| 크레이트         | 버전          | 용도                                     |
-| ---------------- | ------------- | ---------------------------------------- |
-| tauri            | 2.13.0        | 데스크톱 앱 셸                           |
-| ort              | 2.0.0-rc.15   | ONNX Runtime 바인딩 (STT 추론)           |
-| tokenizers       | 0.22.2        | Whisper 토크나이저                       |
-| ndarray, rustfft | 0.17.2, 6.4.1 | 텐서, 멜 스펙트로그램 계산               |
-| cpal             | 0.18.2        | 마이크 입력                              |
-| screencapturekit | 12.0.0        | macOS 프로그램/시스템 소리 캡처          |
-| hound, symphonia | 3.5.1, 0.5.5  | WAV 저장, 음성 파일 디코딩 (mp3, m4a 등) |
-| reqwest, ureq    | 0.13.5, 3.5.2 | LLM API 호출, 모델 다운로드              |
+| 크레이트         | 버전           | 용도                                     |
+| ---------------- | -------------- | ---------------------------------------- |
+| tauri            | 2.13.0         | 데스크톱 앱 셸                           |
+| ort              | 2.0.0-rc.15    | ONNX Runtime 바인딩 (STT 추론)           |
+| tokenizers       | 0.22.2         | Whisper 토크나이저                       |
+| ndarray, rustfft | 0.17.2, 6.4.1  | 텐서, 멜 스펙트로그램 계산               |
+| cpal             | 0.18.2         | 마이크 입력                              |
+| screencapturekit | 12.0.0         | macOS 프로그램/시스템 소리 캡처          |
+| wasapi, windows  | 0.28.0, 0.62.2 | Windows 프로그램/시스템 소리 캡처        |
+| hound, symphonia | 3.5.1, 0.5.5   | WAV 저장, 음성 파일 디코딩 (mp3, m4a 등) |
+| reqwest, ureq    | 0.13.5, 3.5.2  | LLM API 호출, 모델 다운로드              |
 
 **모델 변환 스킬 (Python)**: huggingface-hub, transformers 4.57, onnx, onnxruntime, torch 2.9 (변환할 때만)
 
@@ -83,7 +90,7 @@ src/                         SvelteKit 프론트엔드
   lib/stores/                전역 상태 (*.svelte.ts): notes, recorder, player, errors
   lib/components/            UI 컴포넌트
   routes/                    /, /notes/[id]
-src-tauri/                   Tauri 앱: 오디오 캡처(cpal, ScreenCaptureKit), 필기 저장, 가져오기, 요약
+src-tauri/                   Tauri 앱: 오디오 캡처(cpal, ScreenCaptureKit, WASAPI), 필기 저장, 가져오기, 요약
 crates/fillgi-stt/           Tauri와 독립적인 STT 추론 엔진 (ort, Whisper, 모델 카탈로그/다운로드)
 skills/fillgi-model-adapter/ Hugging Face STT 모델을 fillgi 형식으로 바꾸는 LLM Agent 스킬
 docs/ipc-contract.md         프론트엔드 ↔ 백엔드 IPC 명세
@@ -92,10 +99,11 @@ docs/model-manifest.md       모델 매니페스트(fillgi.model.toml) 형식
 
 ## 실행 방법 (개발)
 
-요구 사항: [bun](https://bun.sh), Rust (stable), [Tauri 사전 요구 사항](https://tauri.app/start/prerequisites/), macOS 13+
+요구 사항: [bun](https://bun.sh), Rust (stable), [Tauri 사전 요구 사항](https://tauri.app/start/prerequisites/), macOS 13+ 또는 Windows 10 2004+
 
-프로그램/시스템 소리를 받으려면 **시스템 설정 > 개인정보 보호 및 보안 > 화면 및 시스템 오디오 녹음**에서
+macOS에서 프로그램/시스템 소리를 받으려면 **시스템 설정 > 개인정보 보호 및 보안 > 화면 및 시스템 오디오 녹음**에서
 권한을 줘야 합니다. `tauri dev`로 실행할 때는 터미널 앱(Terminal, iTerm, VS Code 등)에 권한을 주고 다시 시작하세요.
+Windows는 WASAPI 프로세스 루프백을 써서 따로 권한이 필요 없습니다.
 요약 생성에는 LLM이 필요합니다. 설정 > 요약에서 로컬 서버(Ollama 등 OpenAI 호환)나 Claude, Gemini, OpenRouter API를 고릅니다.
 외부 API를 쓰면 전사 내용이 해당 서비스로 전송되고, API 키는 설정 파일에 평문으로 저장됩니다.
 
@@ -127,6 +135,7 @@ bun run tauri build   # 배포용 앱 번들 (.app, .dmg)
 - [Hugging Face onnx-community](https://huggingface.co/onnx-community): 앱에서 받는 Whisper ONNX(int8) 모델 (whisper-base, whisper-small, whisper-large-v3-turbo)
 - [Hugging Face Transformers](https://huggingface.co/docs/transformers), [PyTorch ONNX 내보내기](https://docs.pytorch.org/docs/stable/onnx.html): 모델 변환 스킬
 - [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit) (Apple), [screencapturekit-rs](https://github.com/doom-fish/screencapturekit-rs): 프로그램/시스템 소리 캡처
+- [Application loopback audio capture](https://learn.microsoft.com/windows/win32/coreaudio/application-loopback-audio-capture) (Microsoft), [wasapi-rs](https://github.com/HEnquist/wasapi-rs): Windows 프로그램/시스템 소리 캡처
 - [cpal](https://github.com/RustAudio/cpal): 마이크 입력
 - [CodeMirror 6](https://codemirror.net/docs/): 요약 노트 편집기
 - [Claude Code 스킬 문서](https://code.claude.com/docs/en/skills), [Codex 스킬 문서](https://developers.openai.com/codex/skills): LLM Agent 스킬 형식
