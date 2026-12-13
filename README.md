@@ -10,6 +10,71 @@
 녹음 한 번이 **필기** 하나가 됩니다. 필기는 음성 파일, 전사 원본(md), 요약 노트(md)로 이루어집니다.
 마이크, 특정 프로그램(Chrome, Zoom 등), 시스템 소리를 골라서 동시에 받아 적을 수 있습니다.
 
+## 데모
+
+![녹음하면 전사가 실시간으로 올라오는 모습](docs/images/demo.gif)
+
+|         필기 (요약 노트 + 전사 원본)          |                   녹음 중                    |
+| :-------------------------------------------: | :------------------------------------------: |
+|      ![필기 화면](docs/images/note.png)       |  ![녹음 중 화면](docs/images/recording.png)  |
+|         **받아 적을 프로그램 고르기**         |                **다크 모드**                 |
+|     ![소스 선택](docs/images/sources.png)     |   ![다크 모드](docs/images/note-dark.png)    |
+|               **STT 모델 관리**               |                   **테마**                   |
+| ![모델 설정](docs/images/settings-models.png) | ![테마 설정](docs/images/settings-theme.png) |
+
+> 스크린샷은 `bun run dev`의 mock 백엔드로 찍은 것이라 샘플 데이터가 들어 있습니다.
+
+## 설치
+
+[Releases](https://github.com/remoen/fillgi/releases)에서 `.dmg`를 받아 설치합니다. macOS 13 이상이 필요합니다.
+
+> 앱은 코드 서명과 공증 없이 배포합니다. 처음 열 때 macOS가 막으면 Finder에서 앱을 우클릭해 **열기**를 고르거나,
+> **시스템 설정 > 개인정보 보호 및 보안**에서 **그래도 열기**를 누르세요.
+
+처음 실행하면 **설정 > 모델**에서 STT 모델(Whisper small 권장)을 받은 뒤, **새 필기**를 만들고 받아 적을 소리를 골라 **녹음**합니다.
+
+## 사용한 패키지
+
+`package.json`, `Cargo.toml`, `skills/fillgi-model-adapter/pyproject.toml`에 전체 목록이 있습니다. 아래는 주요 패키지와 lock 파일 기준 버전입니다.
+아래 도구 말고는 따로 설치할 것이 없습니다. `bun install`과 `cargo build`가 나머지 의존성을 받습니다.
+
+| 도구                      | 버전                     |
+| ------------------------- | ------------------------ |
+| [bun](https://bun.sh)     | 1.x                      |
+| Rust                      | 1.92 이상 (edition 2024) |
+| Python (모델 변환 스킬만) | 3.11 이상                |
+
+**프론트엔드 (JavaScript)**
+
+| 패키지                                  | 버전   | 용도                      |
+| --------------------------------------- | ------ | ------------------------- |
+| svelte                                  | 5.59.2 | UI 프레임워크 (runes)     |
+| @sveltejs/kit, @sveltejs/adapter-static | 3.4.1  | SPA 라우팅, 정적 빌드     |
+| vite                                    | 8.4.1  | 개발 서버, 번들러         |
+| typescript                              | 6.0.3  | 타입 체크                 |
+| tailwindcss                             | 4.3.5  | 스타일                    |
+| daisyui                                 | 5.8.3  | UI 컴포넌트, 테마 토큰    |
+| @tauri-apps/api, @tauri-apps/cli        | 2.13.0 | 백엔드 호출, 앱 빌드      |
+| @tauri-apps/plugin-dialog               | 2.9.0  | 파일 열기/저장 대화상자   |
+| @codemirror/*                           | 6.x    | 요약 노트 마크다운 편집기 |
+| katex                                   | 0.19.1 | 수식 렌더링               |
+| @lucide/svelte                          | 1.86.0 | 아이콘                    |
+
+**백엔드 (Rust)**
+
+| 크레이트         | 버전          | 용도                                     |
+| ---------------- | ------------- | ---------------------------------------- |
+| tauri            | 2.13.0        | 데스크톱 앱 셸                           |
+| ort              | 2.0.0-rc.15   | ONNX Runtime 바인딩 (STT 추론)           |
+| tokenizers       | 0.22.2        | Whisper 토크나이저                       |
+| ndarray, rustfft | 0.17.2, 6.4.1 | 텐서, 멜 스펙트로그램 계산               |
+| cpal             | 0.18.2        | 마이크 입력                              |
+| screencapturekit | 12.0.0        | macOS 프로그램/시스템 소리 캡처          |
+| hound, symphonia | 3.5.1, 0.5.5  | WAV 저장, 음성 파일 디코딩 (mp3, m4a 등) |
+| reqwest, ureq    | 0.13.5, 3.5.2 | LLM API 호출, 모델 다운로드              |
+
+**모델 변환 스킬 (Python)**: huggingface-hub, transformers 4.57, onnx, onnxruntime, torch 2.9 (변환할 때만)
+
 ## 구조
 
 ```
@@ -25,7 +90,7 @@ docs/ipc-contract.md         프론트엔드 ↔ 백엔드 IPC 명세
 docs/model-manifest.md       모델 매니페스트(fillgi.model.toml) 형식
 ```
 
-## 개발
+## 실행 방법 (개발)
 
 요구 사항: [bun](https://bun.sh), Rust (stable), [Tauri 사전 요구 사항](https://tauri.app/start/prerequisites/), macOS 13+
 
@@ -51,6 +116,21 @@ bun run tauri build   # 배포용 앱 번들 (.app, .dmg)
 - `#lib/*` import에는 확장자를 명시합니다 (`#lib/ipc/index.ts`, `#lib/stores/session.svelte.ts`).
 - IPC를 바꿀 때는 `src/lib/ipc/types.ts`, `docs/ipc-contract.md`, `src/lib/ipc/mock.ts`를 함께 갱신합니다.
 - 색은 daisyUI 테마 토큰(`primary`, `base-200` 등)만 씁니다. 기본 팔레트는 `src/routes/layout.css`, 테마 프리셋과 사용자 테마 계산은 `src/lib/theme/`에 있습니다.
+
+## 참고 자료
+
+- [Tauri 2 문서](https://tauri.app/): 앱 구조, IPC, 번들링
+- [Svelte 5](https://svelte.dev/docs/svelte), [SvelteKit](https://svelte.dev/docs/kit) 문서
+- [Tailwind CSS v4](https://tailwindcss.com/docs), [daisyUI v5](https://daisyui.com/) 문서: 테마 토큰 구조
+- [ort (ONNX Runtime for Rust)](https://ort.pyke.io/) 문서와 [ONNX Runtime](https://onnxruntime.ai/)
+- [OpenAI Whisper](https://github.com/openai/whisper) 논문 [Robust Speech Recognition via Large-Scale Weak Supervision](https://arxiv.org/abs/2212.04356): 멜 스펙트로그램 전처리, 디코딩 방식
+- [Hugging Face onnx-community](https://huggingface.co/onnx-community): 앱에서 받는 Whisper ONNX(int8) 모델 (whisper-base, whisper-small, whisper-large-v3-turbo)
+- [Hugging Face Transformers](https://huggingface.co/docs/transformers), [PyTorch ONNX 내보내기](https://docs.pytorch.org/docs/stable/onnx.html): 모델 변환 스킬
+- [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit) (Apple), [screencapturekit-rs](https://github.com/doom-fish/screencapturekit-rs): 프로그램/시스템 소리 캡처
+- [cpal](https://github.com/RustAudio/cpal): 마이크 입력
+- [CodeMirror 6](https://codemirror.net/docs/): 요약 노트 편집기
+- [Claude Code 스킬 문서](https://code.claude.com/docs/en/skills), [Codex 스킬 문서](https://developers.openai.com/codex/skills): LLM Agent 스킬 형식
+- 테스트 음성: [FLEURS 한국어](https://huggingface.co/datasets/FluidInference/fleurs-full), [LibriSpeech 샘플](https://huggingface.co/datasets/hf-internal-testing/dummy-audio-samples)
 
 ## 라이선스
 
