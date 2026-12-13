@@ -30,8 +30,11 @@ jobs:
             on { print }
           ' CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG.md에 $version 섹션이 없습니다"; exit 1; }
-          gh release create "$TAG" --draft --verify-tag --title "fillgi $version" --notes-file notes.md
-          echo "release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$TAG\") | .id")" >> "$GITHUB_OUTPUT"
+          # 목록 조회는 방금 만든 초안이 바로 안 보일 수 있어서 생성 응답에서 id를 받는다
+          id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$TAG" -f name="fillgi $version" -F body=@notes.md -F draft=true --jq .id)
+          test -n "$id"
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
 
   build:
     needs: draft
@@ -63,10 +66,15 @@ jobs:
           args: --config ci.tauri.conf.json
 
   publish:
-    needs: build
+    needs: [draft, build]
     runs-on: ubuntu-latest
     steps:
       - name: 릴리즈 공개
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          RELEASE_ID: ${{ needs.draft.outputs.release_id }}
+        run: |
+          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.assets | length')
+          echo "첨부 파일 $assets개"
+          test "$assets" -gt 0 || { echo "첨부 파일이 없어 공개하지 않습니다"; exit 1; }
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false -f make_latest=true --silent
